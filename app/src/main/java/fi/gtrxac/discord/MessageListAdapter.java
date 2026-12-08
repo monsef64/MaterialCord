@@ -30,6 +30,7 @@ import com.bumptech.glide.Glide;
 import com.bumptech.glide.load.resource.drawable.GlideDrawable;
 import com.bumptech.glide.request.RequestListener;
 import com.bumptech.glide.request.target.Target;
+import com.google.android.material.chip.Chip;
 
 import java.text.ParsePosition;
 import java.text.SimpleDateFormat;
@@ -42,6 +43,8 @@ import fi.gtrxac.discord.core.model.Embed;
 import fi.gtrxac.discord.core.model.Guild;
 import fi.gtrxac.discord.core.model.GuildMember;
 import fi.gtrxac.discord.core.model.Message;
+import fi.gtrxac.discord.core.model.MessageReaction;
+import fi.gtrxac.discord.core.model.User;
 
 /**
  * Renders message rows for the chat screen.
@@ -55,6 +58,7 @@ public class MessageListAdapter extends BaseAdapter {
     private final long guildId;
     private final Vector guildRoles;
     private final OnReplyClickListener onReplyClickListener;
+    private OnReactionClickListener onReactionClickListener;
     private final boolean enableMention;
     private final LayoutInflater inflater;
     private final int maxAttachmentHeight;
@@ -106,6 +110,10 @@ public class MessageListAdapter extends BaseAdapter {
         this.inflater = LayoutInflater.from(context);
         this.maxAttachmentHeight = context.getResources().getDisplayMetrics().heightPixels;
         this.maxAttachmentWidth = context.getResources().getDisplayMetrics().widthPixels;
+    }
+
+    public void setOnReactionClickListener(OnReactionClickListener listener) {
+        onReactionClickListener = listener;
     }
 
     public int getCount() {
@@ -298,6 +306,12 @@ public class MessageListAdapter extends BaseAdapter {
                 holder.avatar.getLayoutParams().height = dp(48);
                 String authorName = author.nickname != null ? author.nickname : author.name;
                 holder.author.setText(authorName);
+                holder.author.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        openProfile(message.author);
+                    }
+                });
                 if (Settings.useNameColors && author.color != 0) {
                     holder.author.setTextColor(author.color);
                 }
@@ -378,7 +392,42 @@ public class MessageListAdapter extends BaseAdapter {
             bindAttachments(holder.attachments, message);
         }
 
+        holder.reactions.removeAllViews();
+        if (message.reactions != null && message.reactions.size() > 0) {
+            holder.reactions.setVisibility(View.VISIBLE);
+            for (int i = 0; i < message.reactions.size(); i++) {
+                final MessageReaction reaction = message.reactions.elementAt(i);
+                Chip chip = new Chip(context);
+                chip.setText(reaction.getLabel() + " " + reaction.count);
+                chip.setCheckable(false);
+                chip.setClickable(onReactionClickListener != null);
+                chip.setEnabled(onReactionClickListener != null);
+                chip.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        if (onReactionClickListener != null) {
+                            onReactionClickListener.onReactionClick(message, reaction);
+                        }
+                    }
+                });
+                holder.reactions.addView(chip);
+            }
+        }
+        else {
+            holder.reactions.setVisibility(View.GONE);
+        }
+
         return convertView;
+    }
+
+    private void openProfile(User user) {
+        Intent intent = new Intent(context, UserProfileActivity.class);
+        intent.putExtra("userId", user.id);
+        intent.putExtra("displayName", user.name);
+        intent.putExtra("username", user.username);
+        intent.putExtra("avatarHash", user.iconHash);
+        intent.putExtra("guildId", guildId);
+        context.startActivity(intent);
     }
 
     /**
@@ -882,6 +931,7 @@ public class MessageListAdapter extends BaseAdapter {
         LinkTextView content;
         ImageView avatar;
         LinearLayout attachments;
+        LinearLayout reactions;
 
         View reply;
         TextView replyAuthor;
@@ -904,6 +954,7 @@ public class MessageListAdapter extends BaseAdapter {
             content = (LinkTextView) view.findViewById(R.id.msgContent);
             avatar = (ImageView) view.findViewById(R.id.msgAvatar);
             attachments = (LinearLayout) view.findViewById(R.id.msgAttachments);
+            reactions = (LinearLayout) view.findViewById(R.id.msgReactions);
 
             reply = view.findViewById(R.id.msgReply);
             replyAuthor = (TextView) view.findViewById(R.id.replyAuthor);
@@ -920,5 +971,9 @@ public class MessageListAdapter extends BaseAdapter {
 
     public interface OnReplyClickListener {
         void onReplyClick(Message reply);
+    }
+
+    public interface OnReactionClickListener {
+        void onReactionClick(Message message, MessageReaction reaction);
     }
 }

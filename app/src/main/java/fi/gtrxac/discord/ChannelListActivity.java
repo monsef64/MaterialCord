@@ -32,7 +32,7 @@ import fi.gtrxac.discord.core.model.GuildMember;
 /**
  * Shows a guild's channels grouped by category.
  */
-public class ChannelListActivity extends Activity implements GatewayListener {
+public class ChannelListActivity extends androidx.appcompat.app.AppCompatActivity implements GatewayListener {
     private static final String TAG = "ChannelList";
 
     private Account account;
@@ -71,6 +71,15 @@ public class ChannelListActivity extends Activity implements GatewayListener {
                 if (row.category) return;
 
                 Channel channel = row.channel;
+                if (channel.type == Channel.TYPE_GUILD_FORUM) {
+                    Intent intent = new Intent(ChannelListActivity.this, ThreadListActivity.class);
+                    intent.putExtra("guildId", guildId);
+                    intent.putExtra("channelId", channel.id);
+                    intent.putExtra("channelName", channel.getNameForTitle());
+                    intent.putExtra("forum", true);
+                    startActivity(intent);
+                    return;
+                }
                 if (!channel.isMessageable()) {
                     Toast.makeText(ChannelListActivity.this,
                         "This channel type is not supported yet", Toast.LENGTH_SHORT).show();
@@ -286,6 +295,12 @@ public class ChannelListActivity extends Activity implements GatewayListener {
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
         switch (item.getItemId()) {
+            case R.id.channelMembers:
+                Intent membersIntent = new Intent(this, MemberListActivity.class);
+                membersIntent.putExtra("guildId", guildId);
+                membersIntent.putExtra("channelName", getTitle().toString());
+                startActivity(membersIntent);
+                return true;
             case R.id.channelRefresh:
                 loadChannels(guildId, true);
                 return true;

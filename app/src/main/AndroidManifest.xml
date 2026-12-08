@@ -58,6 +58,22 @@
             android:label="@string/app_name"></activity>
 
         <activity
+            android:name="fi.gtrxac.discord.PinnedMessagesActivity"
+            android:label="@string/pinned_messages" />
+
+        <activity
+            android:name="fi.gtrxac.discord.ThreadListActivity"
+            android:label="@string/threads" />
+
+        <activity
+            android:name="fi.gtrxac.discord.MemberListActivity"
+            android:label="@string/members" />
+
+        <activity
+            android:name="fi.gtrxac.discord.UserProfileActivity"
+            android:label="@string/user_profile" />
+
+        <activity
             android:name="fi.gtrxac.discord.SettingsActivity"
             android:label="@string/settings"></activity>
 

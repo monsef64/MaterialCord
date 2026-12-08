@@ -28,7 +28,7 @@ import fi.gtrxac.bluewap.Util;
  * Created by gtrx on 29.8.2026.
  */
 
-public class AccountListActivity extends Activity {
+public class AccountListActivity extends androidx.appcompat.app.AppCompatActivity {
     private static final String TAG = "AccountList";
     private ListView accountList;
 

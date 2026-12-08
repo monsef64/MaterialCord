@@ -1,21 +1,42 @@
-apply plugin: 'com.android.application'
+plugins {
+    id 'com.android.application'
+}
 
 android {
-    compileSdkVersion 26
-    buildToolsVersion "26.0.2"
+    namespace 'fi.gtrxac.discord'
+    compileSdk 35
+
     defaultConfig {
-        applicationId "fi.gtrxac.discord"
-        minSdkVersion 1
-        targetSdkVersion 26
+        applicationId 'fi.gtrxac.discord'
+        minSdk 21
+        targetSdk 28
         versionCode 2
-        versionName "1.1"
+        versionName '1.1'
+        ndk {
+            abiFilters 'armeabi-v7a', 'arm64-v8a'
+        }
+    }
+
+    // CI produces separately installable 32-bit ARMv7 and 64-bit ARMv8 APKs.
+    splits {
+        abi {
+            enable true
+            reset()
+            include 'armeabi-v7a', 'arm64-v8a'
+            universalApk false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
     }
 
     signingConfigs {
         release {
             if (rootProject.file('keystore.properties').exists()) {
                 Properties props = new Properties()
-                props.load(new FileInputStream(rootProject.file("keystore.properties")))
+                props.load(new FileInputStream(rootProject.file('keystore.properties')))
                 storeFile file(props['store.file'])
                 storePassword props['store.password']
                 keyAlias props['key.alias']
@@ -29,7 +50,7 @@ android {
             shrinkResources true
             minifyEnabled true
             signingConfig signingConfigs.release
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
 }
@@ -39,12 +60,8 @@ apply from: 'twemoji.gradle'
 dependencies {
     implementation fileTree(dir: 'libs', include: ['*.jar'])
     implementation 'com.github.leap0x7b.glide-backport:glide:3.0-backport-SNAPSHOT'
-    compileOnly 'com.android.support:support-v4:19.1.0'
-}
-
-// workaround for compileSdkVersion >= 21
-tasks.whenTaskAdded { task ->
-    if (task.name == "mockableAndroidJar") {
-        task.enabled = false
-    }
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'androidx.core:core:1.15.0'
+    implementation 'androidx.preference:preference:1.2.1'
+    implementation 'com.google.android.material:material:1.12.0'
 }

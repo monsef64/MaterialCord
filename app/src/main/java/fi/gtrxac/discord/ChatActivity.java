@@ -4,6 +4,10 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.DialogInterface;
+import android.content.Intent;
+import android.database.Cursor;
+import android.net.Uri;
+import android.provider.OpenableColumns;
 import android.os.Bundle;
 import android.os.Handler;
 import android.util.Log;
@@ -26,6 +30,8 @@ import android.widget.TextView;
 import android.widget.Toast;
 import android.widget.ToggleButton;
 
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import java.util.Vector;
 
 import cc.nnproject.json.JSONArray;
@@ -34,14 +40,17 @@ import fi.gtrxac.discord.core.model.Channel;
 import fi.gtrxac.discord.core.model.Guild;
 import fi.gtrxac.discord.core.model.GuildMember;
 import fi.gtrxac.discord.core.model.Message;
+import fi.gtrxac.discord.core.model.MessageReaction;
 import fi.gtrxac.discord.core.model.Permissions;
 
 /**
  * Message view for a channel or DM: reading (with pagination), clustering,
  * and sending.
  */
-public class ChatActivity extends Activity implements GatewayListener {
+public class ChatActivity extends androidx.appcompat.app.AppCompatActivity implements GatewayListener {
     private static final String TAG = "Chat";
+    private static final int REQUEST_ATTACH_FILE = 3;
+    private static final int MAX_ATTACHMENT_BYTES = 8 * 1024 * 1024;
 
     private final Vector typingUsers = new Vector();
     private final Handler typingHandler = new Handler();
@@ -59,6 +68,7 @@ public class ChatActivity extends Activity implements GatewayListener {
     private ImageButton cancelReply;
     private EditText composer;
     private Button sendButton;
+    private Button attachButton;
     private TextView typingIndicator;
     private boolean initialLoadDone;
     private boolean loadingOlder;
@@ -99,6 +109,7 @@ public class ChatActivity extends Activity implements GatewayListener {
 
         composer = (EditText) findViewById(R.id.messageComposer);
         sendButton = (Button) findViewById(R.id.sendButton);
+        attachButton = (Button) findViewById(R.id.attachButton);
         typingIndicator = (TextView) findViewById(R.id.typingIndicator);
 
         registerForContextMenu(messageList);
@@ -121,6 +132,16 @@ public class ChatActivity extends Activity implements GatewayListener {
                 else {
                     sendMessage();
                 }
+            }
+        });
+        attachButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (sending || activeEdit != null || !canSend()) return;
+                Intent pickFile = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                pickFile.addCategory(Intent.CATEGORY_OPENABLE);
+                pickFile.setType("*/*");
+                startActivityForResult(pickFile, REQUEST_ATTACH_FILE);
             }
         });
 
@@ -195,6 +216,55 @@ public class ChatActivity extends Activity implements GatewayListener {
         }
         else {
             loadInitialMessages();
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQUEST_ATTACH_FILE || resultCode != RESULT_OK || data == null ||
+            data.getData() == null) return;
+        Uri uri = data.getData();
+        sendMessage(uri, getDisplayName(uri));
+    }
+
+    private String getDisplayName(Uri uri) {
+        Cursor cursor = null;
+        try {
+            cursor = getContentResolver().query(uri, null, null, null, null);
+            if (cursor != null && cursor.moveToFirst()) {
+                int nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                if (nameIndex >= 0) return cursor.getString(nameIndex);
+            }
+        }
+        catch (Exception e) {
+            Log.w(TAG, "Could not read selected attachment name", e);
+        }
+        finally {
+            if (cursor != null) cursor.close();
+        }
+        return "attachment";
+    }
+
+    private byte[] readSelectedFile(Uri uri) throws Exception {
+        InputStream input = getContentResolver().openInputStream(uri);
+        if (input == null) throw new Exception("Could not open selected file");
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        try {
+            byte[] buffer = new byte[8192];
+            int read;
+            int total = 0;
+            while ((read = input.read(buffer)) != -1) {
+                total += read;
+                if (total > MAX_ATTACHMENT_BYTES) {
+                    throw new Exception(getString(R.string.attachment_too_large));
+                }
+                output.write(buffer, 0, read);
+            }
+            return output.toByteArray();
+        }
+        finally {
+            input.close();
         }
     }
 
@@ -450,6 +520,42 @@ public class ChatActivity extends Activity implements GatewayListener {
         typingIndicator.setVisibility(View.VISIBLE);
     }
 
+    @Override
+    public boolean onCreateOptionsMenu(android.view.Menu menu) {
+        getMenuInflater().inflate(R.menu.chat, menu);
+        menu.findItem(R.id.chatThreads).setVisible(guildId != 0);
+        return true;
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(MenuItem item) {
+        if (item.getItemId() == R.id.chatPinnedMessages) {
+            Intent intent = new Intent(this, PinnedMessagesActivity.class);
+            intent.putExtra("guildId", guildId);
+            intent.putExtra("channelId", channelId);
+            intent.putExtra("channelName", channelName);
+            startActivity(intent);
+            return true;
+        }
+        if (item.getItemId() == R.id.chatThreads) {
+            Intent intent = new Intent(this, ThreadListActivity.class);
+            intent.putExtra("guildId", guildId);
+            intent.putExtra("channelId", channelId);
+            intent.putExtra("channelName", channelName);
+            startActivity(intent);
+            return true;
+        }
+        if (item.getItemId() == R.id.chatMembers) {
+            Intent intent = new Intent(this, MemberListActivity.class);
+            intent.putExtra("guildId", guildId);
+            intent.putExtra("channelId", channelId);
+            intent.putExtra("channelName", channelName);
+            startActivity(intent);
+            return true;
+        }
+        return super.onOptionsItemSelected(item);
+    }
+
     public void onCreateContextMenu(ContextMenu menu, View v,
         ContextMenu.ContextMenuInfo menuInfo) {
         super.onCreateContextMenu(menu, v, menuInfo);
@@ -458,6 +564,10 @@ public class ChatActivity extends Activity implements GatewayListener {
 
         AdapterView.AdapterContextMenuInfo info = (AdapterView.AdapterContextMenuInfo) menuInfo;
         Message message = (Message) messageList.getItemAtPosition(info.position);
+        menu.findItem(R.id.messagePin).setTitle(
+            message.pinned ? R.string.message_unpin : R.string.message_pin);
+        menu.findItem(R.id.messagePin).setVisible(guildId == 0 || myPermissions == -1 ||
+            Permissions.has(myPermissions, Permissions.MANAGE_MESSAGES));
         if (message.isForwarded) menu.findItem(R.id.messageEdit).setVisible(false);
         try {
             if (message.author.id != account.getUserID()) {
@@ -479,6 +589,12 @@ public class ChatActivity extends Activity implements GatewayListener {
         final String name = author.nickname != null ? author.nickname : author.name;
 
         switch (item.getItemId()) {
+            case R.id.messagePin:
+                setMessagePinned(message, !message.pinned);
+                return true;
+            case R.id.messageReact:
+                promptForReaction(message);
+                return true;
             case R.id.messageReply:
                 if (!canSend()) {
                     Toast.makeText(ChatActivity.this, R.string.no_send_permission,
@@ -554,6 +670,120 @@ public class ChatActivity extends Activity implements GatewayListener {
         }
     }
 
+    private void setMessagePinned(final Message message, final boolean pinned) {
+        new Thread() {
+            @Override
+            public void run() {
+                try {
+                    account.setPinned(message, pinned);
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (isFinishing()) return;
+                            message.pinned = pinned;
+                            adapter.notifyDataSetChanged();
+                            Toast.makeText(ChatActivity.this,
+                                pinned ? R.string.message_pin : R.string.message_unpin,
+                                Toast.LENGTH_SHORT).show();
+                        }
+                    });
+                }
+                catch (final DiscordException e) {
+                    Log.e(TAG, "Failed to update pin state for message " + message.id, e);
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (!isFinishing()) e.show(ChatActivity.this);
+                        }
+                    });
+                }
+            }
+        }.start();
+    }
+
+    private void promptForReaction(final Message message) {
+        final EditText input = new EditText(this);
+        input.setSingleLine(true);
+        input.setHint(R.string.reaction_prompt);
+        new AlertDialog.Builder(this).setTitle(R.string.action_add_reaction).setView(input)
+            .setPositiveButton(android.R.string.ok, new DialogInterface.OnClickListener() {
+                @Override
+                public void onClick(DialogInterface dialog, int which) {
+                    String emoji = input.getText().toString().trim();
+                    if (emoji.length() > 0) changeReaction(message, emoji, null, true);
+                }
+            }).setNegativeButton(android.R.string.cancel, null).show();
+    }
+
+    private void installReactionListener(MessageListAdapter messageAdapter) {
+        messageAdapter.setOnReactionClickListener(
+            new MessageListAdapter.OnReactionClickListener() {
+                @Override
+                public void onReactionClick(Message message, MessageReaction reaction) {
+                    changeReaction(message, reaction.getRouteValue(), reaction, !reaction.me);
+                }
+            });
+    }
+
+    private void changeReaction(final Message message, final String emoji,
+        final MessageReaction existing, final boolean add) {
+        new Thread() {
+            @Override
+            public void run() {
+                try {
+                    account.setReaction(message, emoji, add);
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (isFinishing()) return;
+                            MessageReaction reaction = existing;
+                            if (reaction == null && message.reactions != null) {
+                                for (int i = 0; i < message.reactions.size(); i++) {
+                                    MessageReaction candidate = message.reactions.elementAt(i);
+                                    if (candidate.getRouteValue().equals(emoji)) {
+                                        reaction = candidate;
+                                        break;
+                                    }
+                                }
+                            }
+                            if (add) {
+                                if (message.reactions == null) {
+                                    message.reactions = new Vector<MessageReaction>();
+                                }
+                                if (reaction == null) {
+                                    reaction = new MessageReaction(emoji);
+                                    message.reactions.addElement(reaction);
+                                }
+                                else {
+                                    if (!reaction.me) reaction.count++;
+                                    reaction.me = true;
+                                }
+                            }
+                            else if (reaction != null) {
+                                reaction.me = false;
+                                reaction.count--;
+                                if (reaction.count <= 0) message.reactions.removeElement(reaction);
+                            }
+                            adapter.notifyDataSetChanged();
+                        }
+                    });
+                }
+                catch (final DiscordException e) {
+                    Log.e(TAG, "Failed to " + (add ? "add" : "remove") +
+                        " reaction on message " + message.id, e);
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (isFinishing()) return;
+                            Toast.makeText(ChatActivity.this,
+                                "Could not update reaction: " + e.message, Toast.LENGTH_LONG).show();
+                        }
+                    });
+                }
+            }
+        }.start();
+    }
+
     private void loadInitialMessages() {
         Log.d(TAG, "Loading initial messages for channel " + channelId);
         composer.setEnabled(false);
@@ -587,6 +817,7 @@ public class ChatActivity extends Activity implements GatewayListener {
                                     jumpToMessage(reply.id);
                                 }
                             });
+                            installReactionListener(adapter);
                             messageList.setAdapter(adapter);
 
                             if (messages.size() > 0) {
@@ -745,6 +976,7 @@ public class ChatActivity extends Activity implements GatewayListener {
                                     jumpToMessage(reply.id);
                                 }
                             });
+                            installReactionListener(adapter);
                             messageList.setAdapter(adapter);
 
                             int olderCount = 0;
@@ -895,6 +1127,7 @@ public class ChatActivity extends Activity implements GatewayListener {
 
         composer.setEnabled(usable);
         sendButton.setEnabled(usable);
+        attachButton.setEnabled(usable && activeEdit == null);
 
         if (!canSend() && activeEdit == null) {
             composer.setHint(R.string.no_send_permission);
@@ -902,15 +1135,20 @@ public class ChatActivity extends Activity implements GatewayListener {
     }
 
     private void sendMessage() {
+        sendMessage(null, null);
+    }
+
+    private void sendMessage(final Uri attachmentUri, final String filename) {
         if (sending) return;
         if (!canSend()) return;
 
         final Context c = this;
         final String text = composer.getText().toString().trim();
-        if (text.length() == 0) return;
+        if (text.length() == 0 && attachmentUri == null) return;
 
         Log.d(TAG, "Sending message to channel " + channelId + " (" + text.length() +
-            " chars, reply=" + (activeReply != null) + ")");
+            " chars, attachment=" + (attachmentUri != null) + ", reply=" +
+            (activeReply != null) + ")");
 
         sending = true;
         updateComposerState();
@@ -921,8 +1159,15 @@ public class ChatActivity extends Activity implements GatewayListener {
             @Override
             public void run() {
                 try {
-                    final Message created =
-                        account.sendMessage(channelId, text, activeReply, pingToggle.isChecked());
+                    final Message created;
+                    if (attachmentUri == null) {
+                        created = account.sendMessage(channelId, text, activeReply,
+                            pingToggle.isChecked());
+                    }
+                    else {
+                        created = account.sendAttachment(channelId, text, filename,
+                            readSelectedFile(attachmentUri));
+                    }
                     runOnUiThread(new Runnable() {
                         public void run() {
                             sending = false;
@@ -949,8 +1194,8 @@ public class ChatActivity extends Activity implements GatewayListener {
                         }
                     });
                 }
-                catch (final DiscordException e) {
-                    Log.e(TAG, "Failed to send message to channel " + channelId, e);
+                catch (final Exception error) {
+                    Log.e(TAG, "Failed to send message to channel " + channelId, error);
                     runOnUiThread(new Runnable() {
                         public void run() {
                             sending = false;
@@ -958,7 +1203,12 @@ public class ChatActivity extends Activity implements GatewayListener {
                             if (isFinishing()) return;
                             showProgress(false);
 
-                            e.show(c);
+                            if (error instanceof DiscordException) {
+                                ((DiscordException) error).show(c);
+                            }
+                            else {
+                                Toast.makeText(c, error.getMessage(), Toast.LENGTH_LONG).show();
+                            }
                         }
                     });
                 }

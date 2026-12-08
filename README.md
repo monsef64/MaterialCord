@@ -1,13 +1,13 @@
-# Discofi
+# Discofi for Android
 
-**This repo is for the Android version. For the J2ME version, [go here](https://github.com/gtrxAC/Discofi).**
+**This repository contains the Android version. For the J2ME version, [go here](https://github.com/gtrxAC/Discofi).**
 
-Discofi-Android is a new Discord client for legacy Android devices targeting versions under 5.0, currently in development. Its goal is to be an evolution of [Discord J2ME](https://github.com/gtrxAC/discord-j2me) and [Droidcord](https://github.com/leap0x7b/Droidcord) with a focus on proxyless connectivity, user-friendly UI, and maintainability.
+Discofi is an independent Discord client focused on proxyless connectivity, a user-friendly interface, and maintainability. This Android app now requires **Android 5.0 (API 21) or newer**; Android 4.x and earlier are no longer supported. The interface uses a Material 3 theme and AndroidX/Jetpack UI libraries.
 
 > [!IMPORTANT]
-> To avoid account restrictions, **use the "Direct" connection option and login with email and password whenever possible.** If you get a CAPTCHA when logging in, you may need to enable 2FA on your account and try the login again **while connected to a Wi-Fi network that you have previously used Discord on**.
-> 
-> Do **not** follow old Discord J2ME setup guides that ask you to get your token from browser dev tools.
+> To avoid account restrictions, **use the "Direct" connection option and log in with email and password whenever possible.** If you get a CAPTCHA when logging in, you may need to enable 2FA on your account and try again **while connected to a Wi-Fi network that you have previously used Discord on**.
+>
+> Do **not** follow old Discord J2ME setup guides that ask you to get your token from browser developer tools.
 
 ### <div style="text-align: center;">[Download (Codeberg)](https://codeberg.org/gtrxAC/Discofi-Android/releases) - [Download (GitHub)](https://github.com/gtrxAC/Discofi-Android/releases/latest)</div>
 ### <div style="text-align: center;">[Support Server](https://discord.gg/2GKuJjQagp) <small>(go to #discord-j2me-wap)</small></div>
@@ -15,40 +15,39 @@ Discofi-Android is a new Discord client for legacy Android devices targeting ver
 ![](/img/screenshots.png)
 
 ## Status
-### Working
-* Password/token login
-* Multiple accounts
-* Main menu with servers, DMs, and inbox
-* Channel list with categories
-* Chat screen with pagination, avatars, replies, timestamps
-* Sending messages and replies
-* Viewing attachments and embeds
-* Text formatting with [nnmarkdown](https://github.com/shinovon/nnmarkdown)
-* Emojis
-* Message editing and deleting
-* Jumping to replies
-* Gateway
-* Settings for theme, message count, etc.
-* Unread indicator
-* Ping indicator
-* Notifications
 
-### Planned for later
-* Threads
-* Forums
-* Reactions
-* Sending attachments
-* QR login
-* Pinned messages
-* User profiles
-* Member lists on servers and group DMs
-* Custom status
-* Voice chat
-* Native Holo UI on Android 4.x or higher
+### Working
+
+- Password/token login and multiple accounts
+- Main menu with servers, DMs, and inbox
+- Channel list with categories
+- Chat with pagination, avatars, replies, and timestamps
+- Sending messages, replies, and one file attachment per message
+- Adding/removing emoji reactions on messages
+- Viewing, pinning, and unpinning channel messages
+- Listing and creating active text-channel threads and forum posts
+- Browsing server and group-DM member lists; opening user profiles
+- Setting a custom status
+- Viewing attachments and embeds
+- Text formatting with [nnmarkdown](https://github.com/shinovon/nnmarkdown)
+- Emojis
+- Editing and deleting messages; jumping to replies
+- Gateway connectivity, notifications, and unread/ping indicators
+- Settings for theme, message count, and other preferences
+- Material 3 color themes and Material components; AndroidX AppCompat, Core, and Preference for Jetpack UI
+
+### Excluded from this update
+
+- QR login
+- Voice chat
 
 ### Not planned
-* Friend requests (unsafe)
-* Joining servers (unsafe)
+
+- Friend requests (unsafe)
+- Joining servers (unsafe)
 
 ## For developers
-The build system used is Gradle 4.9 on Java 8. Android Studio can be used for development though using an older version such as 3.0.1 (171.4443003) is recommended.
+
+Build with **JDK 17**, **Gradle 8.9**, and **Android Gradle Plugin 8.7.3**. Install Android SDK platform 35. Android Studio can be used for development; open this repository as a Gradle project and run the `app` configuration. The app's minimum supported platform is Android 5.0 / API 21.
+
+GitHub Actions builds separate debug APKs for **ARMv7 (32-bit, `armeabi-v7a`)** and **ARM64 (64-bit, `arm64-v8a`)** on pushes, pull requests, and manual dispatches. Download both APKs from the workflow run's `materialcord-arm-apks` artifact.

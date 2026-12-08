@@ -1,6 +1,5 @@
 package fi.gtrxac.bluewap.http;
 
-import android.os.Build;
 import android.util.Log;
 
 import java.io.*;
@@ -9,7 +8,6 @@ import java.net.URL;
 import java.util.Enumeration;
 
 import javax.microedition.io.HttpConnection;
-import javax.net.ssl.HttpsURLConnection;
 import javax.net.ssl.SSLHandshakeException;
 import javax.net.ssl.SSLProtocolException;
 
@@ -60,15 +58,6 @@ public class StandardHTTP extends HTTP {
         for (int redirects = 0; redirects < 5; redirects++) {
             URL parsed = new URL(currentUrl);
             conn = (HttpURLConnection) parsed.openConnection();
-
-            // Enable TLS 1.2 on Android 4.1-4.4 for HTTPS requests.
-            // Plain HTTP requests (e.g. media proxy, user-configured API proxy) are not affected.
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN &&
-                Build.VERSION.SDK_INT <= Build.VERSION_CODES.KITKAT &&
-                conn instanceof HttpsURLConnection) {
-
-                ((HttpsURLConnection) conn).setSSLSocketFactory(new TLSSocketFactory());
-            }
 
             conn.setInstanceFollowRedirects(false);
 

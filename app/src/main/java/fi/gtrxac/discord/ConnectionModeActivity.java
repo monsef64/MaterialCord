@@ -16,7 +16,7 @@ import android.widget.RadioGroup;
  * Created by gtrx on 30.8.2026.
  */
 
-public class ConnectionModeActivity extends Activity {
+public class ConnectionModeActivity extends androidx.appcompat.app.AppCompatActivity {
     private static final String TAG = "ConnectionMode";
     private View proxySettings;
 

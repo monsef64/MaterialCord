@@ -201,47 +201,30 @@ public class Notifications {
         if (Settings.notificationVibrate) defaults |= Notification.DEFAULT_VIBRATE;
 
         try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.HONEYCOMB) {
-                final Notification.Builder builder =
-                    new Notification.Builder(context).setSmallIcon(R.drawable.ic_stat_discofi)
-                        .setTicker(ticker).setWhen(when).setContentTitle(title).setContentText(text)
-                        .setContentIntent(pendingIntent).setAutoCancel(true).setDefaults(defaults);
+            final Notification.Builder builder =
+                new Notification.Builder(context).setSmallIcon(R.drawable.ic_stat_discofi)
+                    .setTicker(ticker).setWhen(when).setContentTitle(title).setContentText(text)
+                    .setContentIntent(pendingIntent).setAutoCancel(true).setDefaults(defaults);
 
-                if (count > 1) builder.setNumber(count);
+            if (count > 1) builder.setNumber(count);
 
-                if (icon != null) {
-                    int width = context.getResources()
-                        .getDimensionPixelSize(android.R.dimen.notification_large_icon_width);
-                    int height = context.getResources()
-                        .getDimensionPixelSize(android.R.dimen.notification_large_icon_height);
-                    FutureTarget<Bitmap> target =
-                        Glide.with(context).load(icon).asBitmap().into(width, height);
-                    builder.setLargeIcon(target.get());
-                    Glide.clear(target);
-                }
-
-                // Required on Android 8.0 and later
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    builder.setChannelId(notifChannelId);
-                }
-
-                return builder.getNotification();
+            if (icon != null) {
+                int width = context.getResources()
+                    .getDimensionPixelSize(android.R.dimen.notification_large_icon_width);
+                int height = context.getResources()
+                    .getDimensionPixelSize(android.R.dimen.notification_large_icon_height);
+                FutureTarget<Bitmap> target =
+                    Glide.with(context).load(icon).asBitmap().into(width, height);
+                builder.setLargeIcon(target.get());
+                Glide.clear(target);
             }
-            else {
-                Notification notification =
-                    new Notification(R.drawable.ic_stat_discofi, ticker, when);
-                notification.flags |= Notification.FLAG_AUTO_CANCEL;
-                notification.defaults |= defaults;
 
-                if (count > 1) notification.number = count;
-
-                // setLatestEventInfo was removed in API 23
-                Notification.class.getMethod("setLatestEventInfo",
-                        new Class[]{Context.class, CharSequence.class, CharSequence.class,
-                            PendingIntent.class})
-                    .invoke(notification, new Object[]{context, title, text, pendingIntent});
-                return notification;
+            // Required on Android 8.0 and later
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                builder.setChannelId(notifChannelId);
             }
+
+            return builder.getNotification();
         }
         catch (Exception e) {
             Log.e(TAG, "Failed to build notification for channel " + notifChannelId, e);

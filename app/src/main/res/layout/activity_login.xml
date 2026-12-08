@@ -40,7 +40,7 @@
         android:text="@string/existing_password"
         android:visibility="gone" />
 
-    <Button
+    <com.google.android.material.button.MaterialButton
         android:id="@+id/loginButton"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -70,13 +70,13 @@
         android:password="false"
         android:singleLine="false" />
 
-    <Button
+    <com.google.android.material.button.MaterialButton
         android:id="@+id/tokenLoginButton"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="@string/use_token" />
 
-    <Button
+    <com.google.android.material.button.MaterialButton
         android:id="@+id/tokenFileImportButton"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
