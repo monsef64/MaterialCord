@@ -4,6 +4,8 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+  release:
+    types: [published]
 
 permissions:
   contents: read
@@ -59,3 +61,22 @@ jobs:
           path: app/build/outputs/apk/debug/*-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+  publish-release-apks:
+    name: Publish APKs to GitHub Release
+    needs: build-arm-apks
+    if: github.event_name == 'release' && github.event.action == 'published'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download built APKs
+        uses: actions/download-artifact@v4
+        with:
+          name: materialcord-arm-apks
+          path: release-apks
+
+      - name: Attach APKs to the published release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" release-apks/*.apk --clobber

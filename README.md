@@ -50,4 +50,4 @@ Discofi is an independent Discord client focused on proxyless connectivity, a us
 
 Build with **JDK 17**, **Gradle 8.9**, and **Android Gradle Plugin 8.7.3**. Install Android SDK platform 35. Android Studio can be used for development; open this repository as a Gradle project and run the `app` configuration. The app's minimum supported platform is Android 5.0 / API 21.
 
-GitHub Actions builds separate debug APKs for **ARMv7 (32-bit, `armeabi-v7a`)** and **ARM64 (64-bit, `arm64-v8a`)** on pushes, pull requests, and manual dispatches. Download both APKs from the workflow run's `materialcord-arm-apks` artifact.
+GitHub Actions builds separate debug APKs for **ARMv7 (32-bit, `armeabi-v7a`)** and **ARM64 (64-bit, `arm64-v8a`)** on pushes, pull requests, manual dispatches, and published GitHub Releases. Download both APKs from the workflow run's `materialcord-arm-apks` artifact; for a published Release, the same APKs are attached to that Release only after the build succeeds.
