@@ -131,18 +131,3 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
         run: gh release upload "$RELEASE_TAG" release-apks/*.apk --clobber --repo "$GITHUB_REPOSITORY"
-
-      - name: Remove old debug and unsigned APK assets
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
-        shell: bash
-        run: |
-          gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name' > "$RUNNER_TEMP/release-assets.txt"
-          while IFS= read -r old_apk; do
-            case "$old_apk" in
-              *-debug.apk|*-unsigned.apk)
-                gh release delete-asset "$RELEASE_TAG" "$old_apk" --yes --repo "$GITHUB_REPOSITORY"
-                ;;
-            esac
-          done < "$RUNNER_TEMP/release-assets.txt"
