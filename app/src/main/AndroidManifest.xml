@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="fi.gtrxac.discord">
+    package="com.monsef64.materialcord">
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
@@ -16,11 +16,11 @@
         android:theme="@style/AppTheme">
 
         <meta-data
-            android:name="fi.gtrxac.discord.DiscofiGlideModule"
+            android:name="com.monsef64.materialcord.DiscofiGlideModule"
             android:value="GlideModule" />
 
         <activity
-            android:name="fi.gtrxac.discord.MainActivity"
+            android:name="com.monsef64.materialcord.MainActivity"
             android:label="@string/app_name">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -29,52 +29,52 @@
         </activity>
 
         <activity
-            android:name="fi.gtrxac.discord.AccountListActivity"
+            android:name="com.monsef64.materialcord.AccountListActivity"
             android:label="@string/accounts"></activity>
 
         <activity
-            android:name="fi.gtrxac.discord.LoginActivity"
+            android:name="com.monsef64.materialcord.LoginActivity"
             android:label="@string/login"></activity>
 
         <activity
-            android:name="fi.gtrxac.discord.ConnectionModeActivity"
+            android:name="com.monsef64.materialcord.ConnectionModeActivity"
             android:label="@string/connection_setup"></activity>
 
         <activity
-            android:name="fi.gtrxac.discord.MfaActivity"
+            android:name="com.monsef64.materialcord.MfaActivity"
             android:label="@string/auth_code"></activity>
 
         <activity
-            android:name="fi.gtrxac.discord.ChannelListActivity"
+            android:name="com.monsef64.materialcord.ChannelListActivity"
             android:label="@string/app_name"></activity>
 
         <activity
-            android:name="fi.gtrxac.discord.ChatActivity"
+            android:name="com.monsef64.materialcord.ChatActivity"
             android:label="@string/app_name"
             android:windowSoftInputMode="stateAlwaysHidden"></activity>
 
         <activity
-            android:name="fi.gtrxac.discord.FilePickerActivity"
+            android:name="com.monsef64.materialcord.FilePickerActivity"
             android:label="@string/app_name"></activity>
 
         <activity
-            android:name="fi.gtrxac.discord.PinnedMessagesActivity"
+            android:name="com.monsef64.materialcord.PinnedMessagesActivity"
             android:label="@string/pinned_messages" />
 
         <activity
-            android:name="fi.gtrxac.discord.ThreadListActivity"
+            android:name="com.monsef64.materialcord.ThreadListActivity"
             android:label="@string/threads" />
 
         <activity
-            android:name="fi.gtrxac.discord.MemberListActivity"
+            android:name="com.monsef64.materialcord.MemberListActivity"
             android:label="@string/members" />
 
         <activity
-            android:name="fi.gtrxac.discord.UserProfileActivity"
+            android:name="com.monsef64.materialcord.UserProfileActivity"
             android:label="@string/user_profile" />
 
         <activity
-            android:name="fi.gtrxac.discord.SettingsActivity"
+            android:name="com.monsef64.materialcord.SettingsActivity"
             android:label="@string/settings"></activity>
 
     </application>

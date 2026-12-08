@@ -3,11 +3,11 @@ plugins {
 }
 
 android {
-    namespace 'fi.gtrxac.discord'
+    namespace 'com.monsef64.materialcord'
     compileSdk 35
 
     defaultConfig {
-        applicationId 'fi.gtrxac.discord'
+        applicationId 'com.monsef64.materialcord'
         minSdk 21
         targetSdk 28
         versionCode 2

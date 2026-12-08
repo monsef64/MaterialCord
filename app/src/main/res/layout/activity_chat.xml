@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical">
@@ -20,25 +21,25 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:paddingBottom="4dp"
-        android:paddingLeft="4dp"
-        android:paddingRight="4dp"
+        android:paddingLeft="12dp"
+        android:paddingRight="12dp"
         android:textAppearance="?android:attr/textAppearanceSmall"
         android:visibility="gone" />
 
     <LinearLayout
         android:id="@+id/replyPanel"
-        android:layout_width="fill_parent"
-        android:layout_height="46dp"
-        android:background="@android:drawable/bottom_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="?attr/colorSurface"
         android:gravity="center_vertical"
-        android:padding="5dp"
+        android:padding="6dp"
         android:visibility="gone">
 
         <TextView
             android:id="@+id/replyTo"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginLeft="3dp"
+            android:layout_marginLeft="6dp"
             android:layout_weight="1"
             android:text="@string/reply_to"
             android:textAppearance="?android:attr/textAppearance" />
@@ -53,42 +54,71 @@
 
         <ImageButton
             android:id="@+id/cancelReply"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/action_close"
             android:src="@drawable/ic_btn_close_panel" />
     </LinearLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@android:drawable/bottom_bar"
+        android:background="?attr/colorSurface"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:padding="5dp">
+        android:paddingLeft="8dp"
+        android:paddingTop="6dp"
+        android:paddingRight="8dp"
+        android:paddingBottom="8dp">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/attachButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            style="@style/Widget.Material3.Button"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_marginRight="8dp"
+            android:contentDescription="@string/action_attach"
             android:minWidth="0dp"
-            android:text="@string/action_attach" />
+            android:padding="0dp"
+            android:text="＋"
+            android:textColor="?attr/colorOnSecondaryContainer"
+            android:textSize="23sp"
+            app:backgroundTint="?attr/colorSecondaryContainer"
+            app:cornerRadius="22dp" />
 
         <EditText
             android:id="@+id/messageComposer"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:background="@drawable/composer_input_background"
+            android:gravity="center_vertical|start"
             android:hint="@string/msg_composer_hint"
             android:inputType="textAutoCorrect|textCapSentences|textMultiLine|textImeMultiLine"
             android:maxLength="2000"
-            android:maxLines="4"
-            android:nextFocusRight="@+id/msgSend" />
+            android:maxLines="5"
+            android:minHeight="46dp"
+            android:nextFocusRight="@id/sendButton"
+            android:paddingLeft="16dp"
+            android:paddingTop="11dp"
+            android:paddingRight="16dp"
+            android:paddingBottom="11dp"
+            android:textColor="?attr/colorOnSurface"
+            android:textColorHint="?attr/colorOnSurfaceVariant" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/sendButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/action_send" />
+            style="@style/Widget.Material3.Button"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginLeft="4dp"
+            android:contentDescription="@string/action_send"
+            android:minWidth="0dp"
+            android:padding="0dp"
+            android:text="➤"
+            android:textSize="20sp"
+            app:cornerRadius="24dp" />
     </LinearLayout>
 
 </LinearLayout>

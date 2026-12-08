@@ -1,8 +1,11 @@
-# Discofi for Android
+# Discord for Android
 
 **This repository contains the Android version. For the J2ME version, [go here](https://github.com/gtrxAC/Discofi).**
 
-Discofi is an independent Discord client focused on proxyless connectivity, a user-friendly interface, and maintainability. This Android app now requires **Android 5.0 (API 21) or newer**; Android 4.x and earlier are no longer supported. The interface uses a Material 3 theme and AndroidX/Jetpack UI libraries.
+This Android client is displayed as **Discord** and uses the application ID `com.monsef64.materialcord`. It is an independent client focused on proxyless connectivity, a user-friendly interface, and maintainability. This Android app now requires **Android 5.0 (API 21) or newer**; Android 4.x and earlier are no longer supported. The interface uses a Material 3 theme and AndroidX/Jetpack UI libraries.
+
+> [!NOTE]
+> The application ID changed, so Android treats this build as a separate app from older Discofi installs. You can keep both installed, but accounts and settings from the old app are not automatically migrated.
 
 > [!IMPORTANT]
 > To avoid account restrictions, **use the "Direct" connection option and log in with email and password whenever possible.** If you get a CAPTCHA when logging in, you may need to enable 2FA on your account and try again **while connected to a Wi-Fi network that you have previously used Discord on**.

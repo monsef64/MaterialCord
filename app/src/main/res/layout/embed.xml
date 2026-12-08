@@ -56,7 +56,7 @@
             android:textAppearance="?android:attr/textAppearance"
             android:textStyle="bold" />
 
-        <fi.gtrxac.discord.LinkTextView
+        <com.monsef64.materialcord.LinkTextView
             android:id="@+id/embedContent"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content" />
