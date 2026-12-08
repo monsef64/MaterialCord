@@ -27,7 +27,9 @@ public class Message {
     public Vector embeds;
     public Hashtable mentions;
     public Vector mentionRoles;
+    public Vector<MessageReaction> reactions;
     public boolean mentionEveryone;
+    public boolean pinned;
 
     public boolean isEdited;
     public boolean isStatus;
@@ -40,10 +42,12 @@ public class Message {
         channelId = Long.parseLong(data.getString("channel_id"));
         author = new User(data.getObject("author"));
         mentionEveryone = data.getBoolean("mention_everyone", false);
+        pinned = data.getBoolean("pinned", false);
 
         isEdited = (data.getString("edited_timestamp", null) != null);
 
         JSONObject contentObject = getContentObject(data);
+        parseReactions(data);
 
         int type = contentObject.getInt("type", 0);
         isStatus = (type >= TYPE_ADDED && type <= TYPE_BOOSTED_LEVEL_3);
@@ -84,6 +88,21 @@ public class Message {
             isReply = true;
         }
         catch (Exception e) {}
+    }
+
+    private void parseReactions(JSONObject data) {
+        JSONArray reactionArray = data.getArray("reactions", null);
+        if (reactionArray == null) return;
+
+        reactions = new Vector<MessageReaction>();
+        for (int i = 0; i < reactionArray.size(); i++) {
+            try {
+                reactions.addElement(new MessageReaction(reactionArray.getObject(i)));
+            }
+            catch (Exception e) {
+                // Ignore malformed reaction entries rather than dropping the message.
+            }
+        }
     }
 
     private void parseAttachments(JSONObject data) {

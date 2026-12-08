@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/chatPinnedMessages"
+        android:title="@string/pinned_messages" />
+    <item
+        android:id="@+id/chatThreads"
+        android:title="@string/threads" />
+    <item
+        android:id="@+id/chatMembers"
+        android:title="@string/members" />
+</menu>

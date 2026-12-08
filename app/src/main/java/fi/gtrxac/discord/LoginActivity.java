@@ -23,7 +23,7 @@ import fi.gtrxac.bluewap.Util;
  * Created by gtrx on 29.8.2026.
  */
 
-public class LoginActivity extends Activity {
+public class LoginActivity extends androidx.appcompat.app.AppCompatActivity {
     private static final String TAG = "LoginActivity";
     private static final String TOKEN_REGEX =
         "[A-Za-z0-9-_]{20,28}.[A-Za-z0-9-_]{4,8}.[A-Za-z0-9-_]{32,}";

@@ -16,7 +16,7 @@ import cc.nnproject.json.JSONObject;
 /**
  * TOTP entry screen for the second step of password login.
  */
-public class MfaActivity extends Activity {
+public class MfaActivity extends androidx.appcompat.app.AppCompatActivity {
     private static final String TAG = "MfaActivity";
     private EditText totpField;
 

@@ -2,6 +2,8 @@ package fi.gtrxac.discord;
 
 import android.util.Log;
 
+import java.io.ByteArrayOutputStream;
+import java.net.URLEncoder;
 import java.util.Hashtable;
 import java.util.Vector;
 
@@ -429,6 +431,96 @@ public class Account {
     /**
      * Get a guild's roles. Returns a Vector of Role.
      */
+    /** Return active threads whose parent is the requested text or forum channel. */
+    public Vector getActiveThreads(long guildId, long parentChannelId) throws DiscordException {
+        JSONObject response =
+            (JSONObject) fetchJSON("/guilds/" + guildId + "/threads/active");
+        JSONArray threadArray = response.getArray("threads", new JSONArray());
+        Vector result = new Vector();
+        String expectedParent = Long.toString(parentChannelId);
+        for (int i = 0; i < threadArray.size(); i++) {
+            try {
+                JSONObject threadJson = threadArray.getObject(i);
+                if (!expectedParent.equals(threadJson.getString("parent_id", null))) continue;
+                result.addElement(new Channel(threadJson));
+            }
+            catch (Exception e) {
+                Log.w(TAG, "Skipping malformed active thread", e);
+            }
+        }
+        return result;
+    }
+
+    /** Create a public thread, or a forum post with its initial message. */
+    public Channel createThread(long parentChannelId, String name, String content,
+        boolean forumPost) throws DiscordException {
+        JSONObject body = new JSONObject();
+        body.put("name", name);
+        body.put("auto_archive_duration", 1440);
+        if (!forumPost) body.put("type", Channel.TYPE_GUILD_PUBLIC_THREAD);
+        if (forumPost) {
+            JSONObject message = new JSONObject();
+            message.put("content", content == null ? "" : content);
+            body.put("message", message);
+        }
+
+        JSONObject response = (JSONObject) postJSON("/channels/" + parentChannelId + "/threads",
+            body);
+        JSONObject thread = response.getObject("channel",
+            response.getObject("thread", response));
+        return new Channel(thread);
+    }
+
+    public Vector getGuildMembers(long guildId) throws DiscordException {
+        Vector roles = getGuildRoles(guildId);
+        Vector result = new Vector();
+        String after = "0";
+        while (true) {
+            JSONArray page = (JSONArray) fetchJSON("/guilds/" + guildId +
+                "/members?limit=1000&after=" + after);
+            for (int i = 0; i < page.size(); i++) {
+                JSONObject memberJson = page.getObject(i);
+                GuildMember member = new GuildMember(memberJson, roles);
+                result.addElement(member);
+                after = Long.toString(member.id);
+            }
+            if (page.size() < 1000) break;
+        }
+        return result;
+    }
+
+    public Vector getGroupDMRecipients(long channelId) throws DiscordException {
+        JSONObject channel = (JSONObject) fetchJSON("/channels/" + channelId);
+        JSONArray recipients = channel.getArray("recipients", new JSONArray());
+        Vector result = new Vector();
+        for (int i = 0; i < recipients.size(); i++) {
+            result.addElement(new fi.gtrxac.discord.core.model.User(recipients.getObject(i)));
+        }
+        return result;
+    }
+
+    public JSONObject getPublicUserProfile(long userId) throws DiscordException {
+        return (JSONObject) fetchJSON("/users/" + userId + "/profile");
+    }
+
+    public void setCustomStatus(String text) throws DiscordException {
+        try {
+            JSONObject status = new JSONObject();
+            status.put("text", text == null ? "" : text);
+            JSONObject body = new JSONObject();
+            body.put("custom_status", status);
+            HTTP request = createApiRequest("PATCH", "/users/@me/settings");
+            request.setData(body.build());
+            int responseCode = request.getResponseCode();
+            String responseText = request.getResponseString();
+            checkApiResponse(responseCode, responseText);
+        }
+        catch (Exception e) {
+            if (e instanceof DiscordException) throw (DiscordException) e;
+            throw new DiscordException(e);
+        }
+    }
+
     public Vector getGuildRoles(long guildId) throws DiscordException {
         JSONArray rolesJson = (JSONArray) fetchJSON("/guilds/" + guildId + "/roles");
         return Role.parseRoles(rolesJson);
@@ -532,6 +624,113 @@ public class Account {
         JSONObject created = (JSONObject) postJSON("/channels/" + channelId + "/messages", body);
         Log.d(TAG, "Message sent, ID " + created.getString("id", "?"));
         return new Message(created);
+    }
+
+    /** Add or remove the current user's reaction on a message. */
+    public void setReaction(Message message, String emoji, boolean add) throws DiscordException {
+        try {
+            String encodedEmoji = URLEncoder.encode(emoji, "UTF-8").replace("+", "%20");
+            String route = "/channels/" + message.channelId + "/messages/" + message.id +
+                "/reactions/" + encodedEmoji + "/@me";
+            HTTP request = createApiRequest(add ? "PUT" : "DELETE", route);
+            int responseCode = request.getResponseCode();
+            String responseText = request.getResponseString();
+            checkApiResponse(responseCode, responseText);
+        }
+        catch (Exception e) {
+            if (e == StandardHTTP.requestMethodException) {
+                Vector tips = new Vector();
+                tips.addElement("use a different connection mode");
+                throw new DiscordException("Reactions are not supported",
+                    "Your connection does not support this HTTP method", tips);
+            }
+            if (e instanceof DiscordException) throw (DiscordException) e;
+            throw new DiscordException(e);
+        }
+    }
+
+    public Vector getPinnedMessages(long channelId) throws DiscordException {
+        JSONArray response = (JSONArray) fetchJSON("/channels/" + channelId + "/pins");
+        Vector result = new Vector();
+        for (int i = 0; i < response.size(); i++) {
+            try {
+                result.addElement(new Message(response.getObject(i)));
+            }
+            catch (Exception e) {
+                Log.w(TAG, "Skipping malformed pinned message", e);
+            }
+        }
+        return result;
+    }
+
+    public void setPinned(Message message, boolean pinned) throws DiscordException {
+        String route = "/channels/" + message.channelId + "/pins/" + message.id;
+        try {
+            HTTP request = createApiRequest(pinned ? "PUT" : "DELETE", route);
+            int responseCode = request.getResponseCode();
+            String responseText = request.getResponseString();
+            checkApiResponse(responseCode, responseText);
+        }
+        catch (Exception e) {
+            if (e == StandardHTTP.requestMethodException) {
+                Vector tips = new Vector();
+                tips.addElement("use a different connection mode");
+                throw new DiscordException("Pinning messages is not supported",
+                    "Your connection does not support this HTTP method", tips);
+            }
+            if (e instanceof DiscordException) throw (DiscordException) e;
+            throw new DiscordException(e);
+        }
+    }
+
+    /** Send one file as a Discord multipart message attachment. */
+    public Message sendAttachment(long channelId, String content, String filename, byte[] bytes)
+        throws DiscordException {
+        try {
+            String safeFilename = filename == null ? "attachment" : filename;
+            safeFilename = safeFilename.replace("\"", "_").replace("\r", "_")
+                .replace("\n", "_");
+            String boundary = "MaterialCord-" + System.currentTimeMillis();
+
+            JSONObject body = new JSONObject();
+            body.put("content", content == null ? "" : content);
+            body.put("flags", 0);
+            body.put("mobile_network_type", "unknown");
+            body.put("tts", false);
+            JSONArray uploadInfo = new JSONArray();
+            JSONObject fileInfo = new JSONObject();
+            fileInfo.put("id", 0);
+            fileInfo.put("filename", safeFilename);
+            uploadInfo.add(fileInfo);
+            body.put("attachments", uploadInfo);
+
+            ByteArrayOutputStream multipart = new ByteArrayOutputStream();
+            writeUtf8(multipart, "--" + boundary + "\r\n" +
+                "Content-Disposition: form-data; name=\"payload_json\"\r\n" +
+                "Content-Type: application/json; charset=UTF-8\r\n\r\n" + body.build() +
+                "\r\n--" + boundary + "\r\n" +
+                "Content-Disposition: form-data; name=\"files[0]\"; filename=\"" +
+                safeFilename + "\"\r\n" +
+                "Content-Type: application/octet-stream\r\n\r\n");
+            multipart.write(bytes);
+            writeUtf8(multipart, "\r\n--" + boundary + "--\r\n");
+
+            HTTP request = createApiRequest("POST", "/channels/" + channelId + "/messages");
+            request.setHeader("Content-Type", "multipart/form-data; boundary=" + boundary);
+            request.setData(multipart.toByteArray());
+            int responseCode = request.getResponseCode();
+            String responseText = request.getResponseString();
+            checkApiResponse(responseCode, responseText);
+            return new Message(JSON.getObject(responseText));
+        }
+        catch (Exception e) {
+            if (e instanceof DiscordException) throw (DiscordException) e;
+            throw new DiscordException(e);
+        }
+    }
+
+    private static void writeUtf8(ByteArrayOutputStream stream, String value) throws Exception {
+        stream.write(value.getBytes("UTF-8"));
     }
 
     public void deleteMessage(Message message) throws DiscordException {

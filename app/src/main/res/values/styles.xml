@@ -1,18 +1,31 @@
 <resources>
+    <!-- The app keeps its existing Activity-based navigation while using the
+         Material 3 component theme and widgets throughout the screens. -->
+    <style name="AppTheme" parent="Theme.Material3.Dark">
+        <item name="colorPrimary">@color/md_theme_dark_primary</item>
+        <item name="colorOnPrimary">@color/md_theme_dark_on_primary</item>
+        <item name="colorSecondary">@color/md_theme_dark_secondary</item>
+        <item name="colorOnSecondary">@color/md_theme_dark_on_secondary</item>
+        <item name="colorSurface">@color/md_theme_dark_surface</item>
+        <item name="colorOnSurface">@color/md_theme_dark_on_surface</item>
+        <item name="colorError">@color/md_theme_dark_error</item>
+        <item name="android:statusBarColor">@color/md_theme_dark_surface</item>
+        <item name="android:navigationBarColor">@color/md_theme_dark_surface</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:fontFamily">sans</item>
+    </style>
 
-    <style name="AppBaseTheme" parent="@android:style/Theme"></style>
-
-    <style name="AppBaseTheme.NoActionBar" parent="@android:style/Theme.NoTitleBar"></style>
-
-    <style name="AppBaseTheme.Light" parent="@android:style/Theme.Light"></style>
-
-    <style name="AppBaseTheme.Light.NoActionBar" parent="@android:style/Theme.Light.NoTitleBar"></style>
-
-    <style name="AppTheme" parent="AppBaseTheme"></style>
-
-    <style name="AppTheme.NoActionBar" parent="AppBaseTheme.NoActionBar"></style>
-
-    <style name="AppTheme.Light" parent="AppBaseTheme.Light"></style>
-
-    <style name="AppTheme.Light.NoActionBar" parent="AppBaseTheme.Light.NoActionBar"></style>
+    <style name="AppTheme.Light" parent="Theme.Material3.Light">
+        <item name="colorPrimary">@color/md_theme_light_primary</item>
+        <item name="colorOnPrimary">@color/md_theme_light_on_primary</item>
+        <item name="colorSecondary">@color/md_theme_light_secondary</item>
+        <item name="colorOnSecondary">@color/md_theme_light_on_secondary</item>
+        <item name="colorSurface">@color/md_theme_light_surface</item>
+        <item name="colorOnSurface">@color/md_theme_light_on_surface</item>
+        <item name="colorError">@color/md_theme_light_error</item>
+        <item name="android:statusBarColor">@color/md_theme_light_surface</item>
+        <item name="android:navigationBarColor">@color/md_theme_light_surface</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:fontFamily">sans</item>
+    </style>
 </resources>

@@ -3,128 +3,141 @@ package fi.gtrxac.discord;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.util.Log;
-import android.preference.EditTextPreference;
-import android.preference.ListPreference;
-import android.preference.Preference;
-import android.preference.PreferenceActivity;
-import android.preference.PreferenceManager;
 import android.widget.Toast;
 
-public class SettingsActivity extends PreferenceActivity
-    implements SharedPreferences.OnSharedPreferenceChangeListener {
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.preference.EditTextPreference;
+import androidx.preference.ListPreference;
+import androidx.preference.Preference;
+import androidx.preference.PreferenceFragmentCompat;
+import androidx.preference.PreferenceManager;
 
-    private static final String TAG = "SettingsActivity";
-
-    public void onCreate(Bundle savedInstanceState) {
+public class SettingsActivity extends AppCompatActivity {
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
         Theme.load(this);
         super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_settings);
 
-        PreferenceManager.setDefaultValues(this, R.xml.preferences, false);
-        addPreferencesFromResource(R.xml.preferences);
+        if (savedInstanceState == null) {
+            getSupportFragmentManager().beginTransaction()
+                .replace(R.id.settingsContainer, new SettingsFragment())
+                .commit();
+        }
+    }
 
-        updateListPreferenceSummary("theme");
-        updateListPreferenceSummary("fontSize");
-        updateListPreferenceSummary("avatarShape");
-        updateListPreferenceSummary("timeFormat");
-        updateListPreferenceSummary("useDirectCdn");
+    public static class SettingsFragment extends PreferenceFragmentCompat
+        implements SharedPreferences.OnSharedPreferenceChangeListener {
 
-        EditTextPreference messageLoadCount =
-            (EditTextPreference) findPreference("messageLoadCount");
+        private static final String TAG = "SettingsActivity";
 
-        if (messageLoadCount != null) {
-            messageLoadCount.setSummary(
-                getString(R.string.message_load_count_summary, messageLoadCount.getText()));
+        @Override
+        public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
+            PreferenceManager.setDefaultValues(requireContext(), R.xml.preferences, false);
+            setPreferencesFromResource(R.xml.preferences, rootKey);
 
-            messageLoadCount.setOnPreferenceChangeListener(
-                new Preference.OnPreferenceChangeListener() {
-                    public boolean onPreferenceChange(Preference preference, Object newValue) {
-                        try {
-                            int value = Integer.parseInt(newValue.toString().trim());
+            updateListPreferenceSummary("theme");
+            updateListPreferenceSummary("fontSize");
+            updateListPreferenceSummary("avatarShape");
+            updateListPreferenceSummary("timeFormat");
+            updateListPreferenceSummary("useDirectCdn");
 
-                            if (value >= Settings.MESSAGE_LOAD_COUNT_MIN &&
-                                value <= Settings.MESSAGE_LOAD_COUNT_MAX) {
-                                return true;
+            EditTextPreference messageLoadCount = findPreference("messageLoadCount");
+            if (messageLoadCount != null) {
+                messageLoadCount.setSummary(getString(R.string.message_load_count_summary,
+                    messageLoadCount.getText()));
+                messageLoadCount.setOnPreferenceChangeListener(
+                    new Preference.OnPreferenceChangeListener() {
+                        @Override
+                        public boolean onPreferenceChange(Preference preference,
+                            Object newValue) {
+                            try {
+                                int value = Integer.parseInt(newValue.toString().trim());
+                                if (value >= Settings.MESSAGE_LOAD_COUNT_MIN &&
+                                    value <= Settings.MESSAGE_LOAD_COUNT_MAX) {
+                                    return true;
+                                }
                             }
-                        }
-                        catch (NumberFormatException e) {
-                            Log.w(TAG, "Invalid message load count: " + newValue, e);
-                        }
+                            catch (NumberFormatException e) {
+                                Log.w(TAG, "Invalid message load count: " + newValue, e);
+                            }
 
-                        Toast.makeText(SettingsActivity.this, R.string.message_load_count_dialog,
-                            Toast.LENGTH_LONG).show();
+                            Toast.makeText(requireContext(), R.string.message_load_count_dialog,
+                                Toast.LENGTH_LONG).show();
+                            return false;
+                        }
+                    });
+            }
+        }
 
-                        return false;
+        @Override
+        public void onResume() {
+            super.onResume();
+            PreferenceManager.getDefaultSharedPreferences(requireContext())
+                .registerOnSharedPreferenceChangeListener(this);
+        }
+
+        @Override
+        public void onPause() {
+            PreferenceManager.getDefaultSharedPreferences(requireContext())
+                .unregisterOnSharedPreferenceChangeListener(this);
+            super.onPause();
+        }
+
+        @Override
+        public void onSharedPreferenceChanged(SharedPreferences prefs, String key) {
+            EditTextPreference messageLoadCount = findPreference("messageLoadCount");
+            if (messageLoadCount != null) {
+                messageLoadCount.setSummary(getString(R.string.message_load_count_summary,
+                    messageLoadCount.getText()));
+            }
+            updateListPreferenceSummary(key);
+
+            Settings.lightTheme = prefs.getString("theme", "dark").equals("light");
+            Settings.fontSize = Theme.FontSize.valueOf(
+                prefs.getString("fontSize", "MEDIUM").toUpperCase());
+            Settings.squareAvatars = prefs.getString("avatarShape", "circle").equals("square");
+            Settings.use12hTime = prefs.getString("timeFormat", "24").equals("12");
+            Settings.messageLoadCount = Integer.valueOf(prefs.getString("messageLoadCount",
+                Integer.toString(Settings.MESSAGE_LOAD_COUNT_DEFAULT)));
+            Settings.sendTyping = prefs.getBoolean("sendTyping", true);
+            Settings.autoReconnect = prefs.getBoolean("autoReconnect", true);
+            Settings.showReplies = prefs.getBoolean("showReplies", true);
+            Settings.useMarkdown = prefs.getBoolean("textFormatting", true);
+            Settings.showImages = prefs.getBoolean("showImages", true);
+            Settings.compactMode = prefs.getBoolean("compactMode", false);
+            Settings.useNameColors = prefs.getBoolean("useNameColors", true);
+            Settings.useDirectCdn = prefs.getBoolean("useDirectCdn", false);
+            Settings.dataSaverMode = prefs.getBoolean("dataSaverMode", false);
+            Settings.notifications = prefs.getBoolean("notifications", true);
+            Settings.notifyAllMessages = prefs.getBoolean("notifyAllMessages", false);
+            Settings.notifyMentions = prefs.getBoolean("notifyMentions", true);
+            Settings.notifyDirectMessages = prefs.getBoolean("notifyDirectMessages", true);
+            Settings.notificationSound = prefs.getBoolean("notificationSound", true);
+            Settings.notificationVibrate = prefs.getBoolean("notificationVibrate", false);
+
+            if ("notifications".equals(key) && !Settings.notifications) {
+                Notifications.clearAll();
+            }
+
+            if ("theme".equals(key) || "fontSize".equals(key)) {
+                getListView().post(new Runnable() {
+                    @Override
+                    public void run() {
+                        Theme.checkAppearanceChanged(requireActivity());
                     }
                 });
-        }
-    }
-
-
-    protected void onResume() {
-        super.onResume();
-        PreferenceManager.getDefaultSharedPreferences(this)
-            .registerOnSharedPreferenceChangeListener(this);
-    }
-
-    protected void onPause() {
-        super.onPause();
-        PreferenceManager.getDefaultSharedPreferences(this)
-            .unregisterOnSharedPreferenceChangeListener(this);
-    }
-
-    public void onSharedPreferenceChanged(SharedPreferences prefs, String key) {
-        EditTextPreference messageLoadCount =
-            (EditTextPreference) findPreference("messageLoadCount");
-        messageLoadCount.setSummary(
-            getString(R.string.message_load_count_summary, messageLoadCount.getText()));
-
-        updateListPreferenceSummary(key);
-
-        Settings.lightTheme = prefs.getString("theme", "dark").equals("light");
-        Settings.fontSize =
-            Theme.FontSize.valueOf(prefs.getString("fontSize", "MEDIUM").toUpperCase());
-        Settings.squareAvatars = prefs.getString("avatarShape", "circle").equals("square");
-        Settings.use12hTime = prefs.getString("timeFormat", "24").equals("12");
-        Settings.messageLoadCount = Integer.valueOf(prefs.getString("messageLoadCount",
-            Integer.toString(Settings.MESSAGE_LOAD_COUNT_DEFAULT)));
-        Settings.sendTyping = prefs.getBoolean("sendTyping", true);
-        Settings.autoReconnect = prefs.getBoolean("autoReconnect", true);
-        Settings.showReplies = prefs.getBoolean("showReplies", true);
-        Settings.useMarkdown = prefs.getBoolean("textFormatting", true);
-        Settings.showImages = prefs.getBoolean("showImages", true);
-        Settings.compactMode = prefs.getBoolean("compactMode", false);
-        Settings.useNameColors = prefs.getBoolean("useNameColors", true);
-        Settings.useDirectCdn = prefs.getBoolean("useDirectCdn", false);
-        Settings.dataSaverMode = prefs.getBoolean("dataSaverMode", false);
-        Settings.notifications = prefs.getBoolean("notifications", true);
-        Settings.notifyAllMessages = prefs.getBoolean("notifyAllMessages", false);
-        Settings.notifyMentions = prefs.getBoolean("notifyMentions", true);
-        Settings.notifyDirectMessages = prefs.getBoolean("notifyDirectMessages", true);
-        Settings.notificationSound = prefs.getBoolean("notificationSound", true);
-        Settings.notificationVibrate = prefs.getBoolean("notificationVibrate", false);
-
-        if (key.equals("notifications") && !Settings.notifications) {
-            Notifications.clearAll();
-        }
-
-        if (key.equals("theme") || key.equals("fontSize")) {
-            getListView().post(new Runnable() {
-                public void run() {
-                    Theme.checkAppearanceChanged(SettingsActivity.this);
-                }
-            });
-        }
-    }
-
-    private void updateListPreferenceSummary(String key) {
-        Preference preference = findPreference(key);
-        if (preference instanceof ListPreference) {
-            ListPreference listPreference = (ListPreference) preference;
-            CharSequence entry = listPreference.getEntry();
-            if (entry == null) {
-                entry = listPreference.getValue();
             }
-            listPreference.setSummary(entry);
+        }
+
+        private void updateListPreferenceSummary(String key) {
+            Preference preference = findPreference(key);
+            if (preference instanceof ListPreference) {
+                ListPreference listPreference = (ListPreference) preference;
+                CharSequence entry = listPreference.getEntry();
+                if (entry == null) entry = listPreference.getValue();
+                listPreference.setSummary(entry);
+            }
         }
     }
 }

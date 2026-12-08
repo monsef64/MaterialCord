@@ -1,8 +1,8 @@
 package fi.gtrxac.discord;
 
-import android.app.TabActivity;
 import android.content.Context;
 import android.content.Intent;
+import androidx.appcompat.app.AlertDialog;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.Menu;
@@ -13,7 +13,8 @@ import android.view.Window;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.ListView;
-import android.widget.TabHost;
+import android.widget.EditText;
+import com.google.android.material.tabs.TabLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -26,7 +27,7 @@ import fi.gtrxac.discord.core.model.DMChannel;
 import fi.gtrxac.discord.core.model.Guild;
 import fi.gtrxac.discord.core.model.Message;
 
-public class MainActivity extends TabActivity implements GatewayListener {
+public class MainActivity extends androidx.appcompat.app.AppCompatActivity implements GatewayListener {
     private static final String TAG = "MainActivity";
     private static final int TAB_GUILDS = 0;
     private static final int TAB_DMS = 1;
@@ -35,6 +36,7 @@ public class MainActivity extends TabActivity implements GatewayListener {
     private ListView guildList;
     private ListView dmChannelList;
     private ListView inboxList;
+    private TabLayout mainTabs;
     private boolean dmChannelsLoaded = false;
     private boolean inboxLoaded = false;
 
@@ -78,35 +80,29 @@ public class MainActivity extends TabActivity implements GatewayListener {
             Log.e(TAG, "Failed to get account display title", e);
         }
 
-        TabHost tabHost = getTabHost();
-        tabHost.setup();
-
-        TabHost.TabSpec guildsTab = tabHost.newTabSpec("guildsTab");
-        guildsTab.setIndicator(getResources().getString(R.string.guilds));
-        guildsTab.setContent(R.id.guildsTab);
-        tabHost.addTab(guildsTab);
-
-        TabHost.TabSpec dmsTab = tabHost.newTabSpec("dmsTab");
-        dmsTab.setIndicator(getResources().getString(R.string.dms));
-        dmsTab.setContent(R.id.dmsTab);
-        tabHost.addTab(dmsTab);
-
-        TabHost.TabSpec inboxTab = tabHost.newTabSpec("inboxTab");
-        inboxTab.setIndicator(getResources().getString(R.string.inbox));
-        inboxTab.setContent(R.id.inboxTab);
-        tabHost.addTab(inboxTab);
-
-        tabHost.setOnTabChangedListener(new TabHost.OnTabChangeListener() {
+        mainTabs = (TabLayout) findViewById(R.id.mainTabs);
+        mainTabs.addTab(mainTabs.newTab().setText(R.string.guilds));
+        mainTabs.addTab(mainTabs.newTab().setText(R.string.dms));
+        mainTabs.addTab(mainTabs.newTab().setText(R.string.inbox));
+        mainTabs.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
             @Override
-            public void onTabChanged(String tabId) {
-                if ("dmsTab".equals(tabId) && !dmChannelsLoaded) {
+            public void onTabSelected(TabLayout.Tab tab) {
+                showMainPage(tab.getPosition());
+                if (tab.getPosition() == TAB_DMS && !dmChannelsLoaded) {
                     loadDmChannels(context, acc);
                 }
-                else if ("inboxTab".equals(tabId) && !inboxLoaded) {
+                else if (tab.getPosition() == TAB_INBOX && !inboxLoaded) {
                     loadInbox(context, acc);
                 }
             }
+
+            @Override
+            public void onTabUnselected(TabLayout.Tab tab) { }
+
+            @Override
+            public void onTabReselected(TabLayout.Tab tab) { }
         });
+        mainTabs.selectTab(mainTabs.getTabAt(TAB_GUILDS));
 
         guildList = (ListView) findViewById(R.id.guildList);
         dmChannelList = (ListView) findViewById(R.id.dmList);
@@ -183,6 +179,12 @@ public class MainActivity extends TabActivity implements GatewayListener {
 
         loadGuilds(context, acc);
         openNotificationChannel(getIntent());
+    }
+
+    private void showMainPage(int selected) {
+        findViewById(R.id.guildsTab).setVisibility(selected == TAB_GUILDS ? View.VISIBLE : View.GONE);
+        findViewById(R.id.dmsTab).setVisibility(selected == TAB_DMS ? View.VISIBLE : View.GONE);
+        findViewById(R.id.inboxTab).setVisibility(selected == TAB_INBOX ? View.VISIBLE : View.GONE);
     }
 
     @Override
@@ -522,6 +524,9 @@ public class MainActivity extends TabActivity implements GatewayListener {
             case R.id.mainRefresh:
                 refreshCurrentTab();
                 return true;
+            case R.id.mainCustomStatus:
+                editCustomStatus();
+                return true;
             case R.id.mainSettings:
                 startActivity(new Intent(this, SettingsActivity.class));
                 return true;
@@ -533,6 +538,35 @@ public class MainActivity extends TabActivity implements GatewayListener {
         }
     }
 
+    private void editCustomStatus() {
+        final EditText input = new EditText(this);
+        input.setSingleLine(true);
+        input.setHint(R.string.custom_status_hint);
+        input.setFilters(new android.text.InputFilter[]{
+            new android.text.InputFilter.LengthFilter(128)});
+        new AlertDialog.Builder(this).setTitle(R.string.custom_status).setView(input)
+            .setPositiveButton(android.R.string.ok, (dialog, which) -> {
+                final Account account = Accounts.getActive();
+                final String status = input.getText().toString().trim();
+                if (account == null) return;
+                new Thread() {
+                    @Override
+                    public void run() {
+                        try {
+                            account.setCustomStatus(status);
+                            runOnUiThread(() -> Toast.makeText(MainActivity.this,
+                                R.string.status_saved, Toast.LENGTH_SHORT).show());
+                        }
+                        catch (final DiscordException e) {
+                            runOnUiThread(() -> e.show(MainActivity.this));
+                        }
+                    }
+                }.start();
+            })
+            .setNegativeButton(android.R.string.cancel, null)
+            .show();
+    }
+
     private void refreshCurrentTab() {
         final Account acc = Accounts.getActive();
         if (acc == null) {
@@ -540,13 +574,14 @@ public class MainActivity extends TabActivity implements GatewayListener {
             return;
         }
         final Context context = this;
-        Log.d(TAG, "Refreshing tab " + getTabHost().getCurrentTab());
+        final int selectedTab = mainTabs.getSelectedTabPosition();
+        Log.d(TAG, "Refreshing tab " + selectedTab);
         showProgress(true);
 
         new Thread() {
             @Override
             public void run() {
-                switch (getTabHost().getCurrentTab()) {
+                switch (selectedTab) {
                     case TAB_GUILDS:
                         fetchGuilds(context, acc, true);
                         break;

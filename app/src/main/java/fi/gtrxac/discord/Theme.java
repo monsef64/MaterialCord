@@ -2,9 +2,7 @@ package fi.gtrxac.discord;
 
 import android.app.Activity;
 import android.content.Context;
-import android.content.Intent;
 import android.content.res.Configuration;
-import android.os.Build;
 import android.util.DisplayMetrics;
 import android.util.Log;
 
@@ -86,15 +84,8 @@ public class Theme {
 
         Log.d(TAG, "Appearance changed, recreating " + activity.getClass().getSimpleName());
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.HONEYCOMB) {
-            activity.recreate();
-        }
-        else {
-            // Activity.recreate() is not available before Android 3.0
-            Intent intent = activity.getIntent();
-            activity.finish();
-            activity.startActivity(intent);
-        }
+        // API 21 is the minimum supported version, so Activity.recreate() is available.
+        activity.recreate();
         return true;
     }
 

@@ -21,7 +21,7 @@ import java.util.Comparator;
  * Created by Leap on 27.10.2026.
  */
 
-public class FilePickerActivity extends Activity {
+public class FilePickerActivity extends androidx.appcompat.app.AppCompatActivity {
     private File currentDirectory;
     private ListView filePicker;
     private ArrayList<File> entries;
