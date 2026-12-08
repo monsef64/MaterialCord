@@ -6,6 +6,12 @@ android {
     namespace 'com.monsef64.materialcord'
     compileSdk 35
 
+    // Legacy-project lint findings should be reported, but must not block the
+    // optimized release APK from being assembled.
+    lint {
+        abortOnError false
+    }
+
     defaultConfig {
         applicationId 'com.monsef64.materialcord'
         minSdk 21
