@@ -117,3 +117,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
         run: gh release upload "$RELEASE_TAG" release-apks/*.apk --clobber --repo "$GITHUB_REPOSITORY"
+
+      - name: Remove superseded unsigned APKs after signed upload
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
+        shell: bash
+        run: |
+          if ! compgen -G 'release-apks/*-release.apk' > /dev/null; then
+            echo "This build is unsigned; keeping any existing release assets."
+            exit 0
+          fi
+          for old_apk in app-arm64-v8a-release-unsigned.apk app-armeabi-v7a-release-unsigned.apk; do
+            if gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name' | grep -Fxq "$old_apk"; then
+              gh release delete-asset "$RELEASE_TAG" "$old_apk" --yes --repo "$GITHUB_REPOSITORY"
+            fi
+          done
