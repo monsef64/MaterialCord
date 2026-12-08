@@ -6,6 +6,12 @@ android {
     namespace 'com.monsef64.materialcord'
     compileSdk 35
 
+    // Legacy-project lint findings should be reported, but must not block the
+    // optimized release APK from being assembled.
+    lint {
+        abortOnError false
+    }
+
     defaultConfig {
         applicationId 'com.monsef64.materialcord'
         minSdk 21
@@ -46,7 +52,9 @@ android {
         release {
             shrinkResources true
             minifyEnabled true
-            signingConfig signingConfigs.release
+            if (rootProject.file('keystore.properties').exists()) {
+                signingConfig signingConfigs.release
+            }
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }

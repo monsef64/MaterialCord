@@ -38,11 +38,27 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Build split ARM APKs
+      - name: Configure release signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${ANDROID_KEYSTORE_BASE64:-}" ]; then
+            echo "No Android release key configured; building unsigned release APKs."
+            exit 0
+          fi
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/materialcord-release.jks"
+          printf 'store.file=%s\nstore.password=%s\nkey.alias=%s\nkey.password=%s\n' "$RUNNER_TEMP/materialcord-release.jks" "$ANDROID_KEYSTORE_PASSWORD" "$ANDROID_KEY_ALIAS" "$ANDROID_KEY_PASSWORD" > keystore.properties
+
+      - name: Build split ARM release APKs
         shell: bash
         run: |
           set +e
-          ./gradlew --no-daemon :app:assembleDebug --stacktrace --console=plain > gradle-build.log 2>&1
+          ./gradlew --no-daemon :app:assembleRelease --stacktrace --console=plain > gradle-build.log 2>&1
           build_status=$?
           tail -n 80 gradle-build.log
           if [ "$build_status" -ne 0 ]; then
@@ -59,11 +75,26 @@ jobs:
             exit "$build_status"
           fi
 
+      - name: Stage ARM release APKs
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release-apks
+          for abi in armeabi-v7a arm64-v8a; do
+            apk="$(find app/build/outputs/apk/release -maxdepth 1 -type f -name "*${abi}*release*.apk" -print -quit)"
+            if [ -z "$apk" ]; then
+              echo "Missing release APK for $abi" >&2
+              exit 1
+            fi
+            cp "$apk" release-apks/
+          done
+          ls -lh release-apks
+
       - name: Upload APK artifacts
         uses: actions/upload-artifact@v4
         with:
           name: materialcord-arm-apks
-          path: app/build/outputs/apk/debug/*-debug.apk
+          path: release-apks/*.apk
           if-no-files-found: error
           retention-days: 14
 
