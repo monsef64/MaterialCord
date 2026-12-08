@@ -5,7 +5,6 @@ import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
 import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
 import android.widget.ListView;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -66,6 +65,8 @@ public class MemberListActivity extends AppCompatActivity {
                             if (isFinishing()) return;
                             members = result;
                             ArrayList<String> labels = new ArrayList<String>();
+                            ArrayList<String> avatars = new ArrayList<String>();
+                            int avatarSize = Settings.clientConfig.getAvatarDownloadSize();
                             for (int i = 0; i < result.size(); i++) {
                                 User user = (User) result.elementAt(i);
                                 String label = user.name == null ? user.username : user.name;
@@ -74,10 +75,11 @@ public class MemberListActivity extends AppCompatActivity {
                                     label = ((GuildMember) user).nickname;
                                 }
                                 labels.add(label == null ? "(unknown)" : label);
+                                avatars.add(account.getCdnAssetUrl(
+                                    user.getAvatarUrl(account.getCdnUrl(), avatarSize)));
                             }
-                            memberList.setAdapter(new ArrayAdapter<String>(
-                                MemberListActivity.this, android.R.layout.simple_list_item_1,
-                                labels));
+                            memberList.setAdapter(new IconArrayAdapter(
+                                MemberListActivity.this, labels, avatars));
                         }
                     });
                 }

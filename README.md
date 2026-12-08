@@ -25,7 +25,7 @@ This Android client is displayed as **MaterialCord** and uses the application ID
 - Main menu with servers, DMs, and inbox
 - Channel list with categories
 - Chat with pagination, avatars, replies, and timestamps
-- Sending messages, replies, and one file attachment per message
+- Sending messages and replies, inserting emoji from the composer, and attaching one file per message
 - Adding/removing emoji reactions on messages
 - Viewing, pinning, and unpinning channel messages
 - Listing and creating active text-channel threads and forum posts

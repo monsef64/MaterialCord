@@ -69,6 +69,12 @@ public class ChatActivity extends androidx.appcompat.app.AppCompatActivity imple
     private EditText composer;
     private Button sendButton;
     private Button attachButton;
+    private Button emojiButton;
+    private static final String[] EMOJI_CHOICES = {
+        "😀", "😃", "😄", "😁", "😆", "😅", "😂", "🤣", "😊", "🙂", "😉", "😍",
+        "🥰", "😘", "😎", "😭", "😡", "🤔", "👍", "👎", "👏", "🙏", "❤️", "🔥",
+        "🎉", "💯", "✅", "👀", "🤝", "🙌"
+    };
     private TextView typingIndicator;
     private boolean initialLoadDone;
     private boolean loadingOlder;
@@ -110,6 +116,7 @@ public class ChatActivity extends androidx.appcompat.app.AppCompatActivity imple
         composer = (EditText) findViewById(R.id.messageComposer);
         sendButton = (Button) findViewById(R.id.sendButton);
         attachButton = (Button) findViewById(R.id.attachButton);
+        emojiButton = (Button) findViewById(R.id.emojiButton);
         typingIndicator = (TextView) findViewById(R.id.typingIndicator);
 
         registerForContextMenu(messageList);
@@ -142,6 +149,13 @@ public class ChatActivity extends androidx.appcompat.app.AppCompatActivity imple
                 pickFile.addCategory(Intent.CATEGORY_OPENABLE);
                 pickFile.setType("*/*");
                 startActivityForResult(pickFile, REQUEST_ATTACH_FILE);
+            }
+        });
+        emojiButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (!composer.isEnabled()) return;
+                showEmojiPicker();
             }
         });
 
@@ -1118,6 +1132,26 @@ public class ChatActivity extends androidx.appcompat.app.AppCompatActivity imple
         return -1;
     }
 
+    private void showEmojiPicker() {
+        new AlertDialog.Builder(this)
+            .setTitle(R.string.choose_emoji)
+            .setItems(EMOJI_CHOICES, (dialog, which) -> {
+                if (which < 0 || which >= EMOJI_CHOICES.length) return;
+                int start = composer.getSelectionStart();
+                int end = composer.getSelectionEnd();
+                Editable text = composer.getText();
+                if (start < 0 || end < 0) start = end = text.length();
+                int replaceStart = Math.min(start, end);
+                int replaceEnd = Math.max(start, end);
+                String emoji = EMOJI_CHOICES[which];
+                text.replace(replaceStart, replaceEnd, emoji);
+                composer.setSelection(replaceStart + emoji.length());
+                composer.requestFocus();
+            })
+            .setNegativeButton(android.R.string.cancel, null)
+            .show();
+    }
+
     /**
      * Enable or disable the message composer based on the user's permissions
      * and whether a message is currently being sent or edited.
@@ -1128,6 +1162,7 @@ public class ChatActivity extends androidx.appcompat.app.AppCompatActivity imple
         composer.setEnabled(usable);
         sendButton.setEnabled(usable);
         attachButton.setEnabled(usable && activeEdit == null);
+        emojiButton.setEnabled(usable);
 
         if (!canSend() && activeEdit == null) {
             composer.setHint(R.string.no_send_permission);

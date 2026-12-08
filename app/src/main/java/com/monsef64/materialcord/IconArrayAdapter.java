@@ -47,12 +47,12 @@ public class IconArrayAdapter extends ArrayAdapter<String> {
 
         text.setText(item);
 
+        Glide.clear(image);
         if (url == null) {
-            Glide.clear(image);
             image.setImageResource(R.mipmap.ic_launcher);
         }
         else {
-            image.setImageDrawable(null);
+            image.setImageResource(R.mipmap.ic_launcher);
 
             if (Settings.squareAvatars) {
                 Glide.with(getContext()).load(url).thumbnail(0.5f).into(image);
