@@ -12,9 +12,6 @@ android {
         targetSdk 28
         versionCode 2
         versionName '1.1'
-        ndk {
-            abiFilters 'armeabi-v7a', 'arm64-v8a'
-        }
     }
 
     // CI produces separately installable 32-bit ARMv7 and 64-bit ARMv8 APKs.
