@@ -53,9 +53,8 @@ android {
         release {
             shrinkResources true
             minifyEnabled true
-            if (rootProject.file('keystore.properties').exists()) {
-                signingConfig signingConfigs.release
-            }
+            // Release builds must always be signed; fail the build if no keystore is configured.
+            signingConfig signingConfigs.release
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }

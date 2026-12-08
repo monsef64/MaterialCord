@@ -1,8 +1,8 @@
-# Discord for Android
+# MaterialCord for Android
 
 **This repository contains the Android version. For the J2ME version, [go here](https://github.com/gtrxAC/Discofi).**
 
-This Android client is displayed as **Discord** and uses the application ID `com.monsef64.materialcord`. It is an independent client focused on proxyless connectivity, a user-friendly interface, and maintainability. This Android app now requires **Android 5.0 (API 21) or newer**; Android 4.x and earlier are no longer supported. The interface uses a Material 3 theme and AndroidX/Jetpack UI libraries.
+This Android client is displayed as **MaterialCord** and uses the application ID `com.monsef64.materialcord`. It is an independent Discord client focused on proxyless connectivity, a user-friendly interface, and maintainability. Version **1.0** requires **Android 5.0 (API 21) or newer**; Android 4.x and earlier are no longer supported. The interface uses a Material 3 theme and AndroidX/Jetpack UI libraries.
 
 > [!NOTE]
 > The application ID changed, so Android treats this build as a separate app from older Discofi installs. You can keep both installed, but accounts and settings from the old app are not automatically migrated.
@@ -12,7 +12,7 @@ This Android client is displayed as **Discord** and uses the application ID `com
 >
 > Do **not** follow old Discord J2ME setup guides that ask you to get your token from browser developer tools.
 
-### <div style="text-align: center;">[Download (Codeberg)](https://codeberg.org/gtrxAC/Discofi-Android/releases) - [Download (GitHub)](https://github.com/gtrxAC/Discofi-Android/releases/latest)</div>
+### <div style="text-align: center;">[Download MaterialCord 1.0 (GitHub)](https://github.com/monsef64/MaterialCord/releases/latest)</div>
 ### <div style="text-align: center;">[Support Server](https://discord.gg/2GKuJjQagp) <small>(go to #discord-j2me-wap)</small></div>
 
 ![](/img/screenshots.png)
@@ -53,4 +53,4 @@ This Android client is displayed as **Discord** and uses the application ID `com
 
 Build with **JDK 17**, **Gradle 8.9**, and **Android Gradle Plugin 8.7.3**. Install Android SDK platform 35. Android Studio can be used for development; open this repository as a Gradle project and run the `app` configuration. The app's minimum supported platform is Android 5.0 / API 21.
 
-GitHub Actions builds separate optimized **release APKs** for **ARMv7 (32-bit, `armeabi-v7a`)** and **ARM64 (64-bit, `arm64-v8a`)** on pushes, pull requests, manual dispatches, and published GitHub Releases. Download both APKs from the workflow run's `materialcord-arm-apks` artifact; for a published Release, the same APKs are attached only after the build succeeds. For local signed builds, configure `keystore.properties` at the repository root. To sign GitHub Actions releases, configure the repository Actions secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD`; JKS and PKCS12 keystores are supported. Without a release keystore, Gradle produces `release-unsigned` APKs that must be signed before installation. To retry publishing APKs to an existing release, manually dispatch the workflow with its `release_tag` input set.
+GitHub Actions builds **signed Release APKs only** for **ARMv7 (32-bit, `armeabi-v7a`)** and **ARM64 (64-bit, `arm64-v8a`)** on pushes, pull requests, manual dispatches, and published GitHub Releases. The workflow verifies each APK signature before uploading it; if signing credentials are missing or an APK is unsigned, the build fails and nothing is published. Download both APKs from the `materialcord-signed-arm-release-apks` workflow artifact. For published releases, GitHub Actions attaches the signed APKs and removes any older debug or unsigned APK assets. For local signed builds, configure `keystore.properties` at the repository root. To sign GitHub Actions builds, configure the repository Actions secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD`; JKS and PKCS12 keystores are supported. To retry publishing signed APKs to an existing release, manually dispatch the workflow with its `release_tag` input set.
