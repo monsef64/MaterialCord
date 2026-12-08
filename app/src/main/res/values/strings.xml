@@ -31,7 +31,12 @@
     <string name="action_continue">Continue</string>
     <string name="action_close">Close</string>
     <string name="action_send">Send</string>
-    <string name="action_attach">Attach</string>
+    <string name="action_attach">Attach file</string>
+    <string name="action_emoji">Insert emoji</string>
+    <string name="choose_emoji">Choose an emoji</string>
+    <string name="inbox_channel_not_cached">Could not open this mention yet. Try refreshing your servers first.</string>
+    <string name="inbox_open_failed">Could not open this inbox message.</string>
+    <string name="profile_avatar">Profile picture</string>
     <string name="attachment_too_large">Attachments are limited to 8 MB.</string>
     <string name="error_field_required">This field is required</string>
     <string name="connection_setup">Connection setup</string>
@@ -65,6 +70,7 @@
     <string name="dms">Direct Messages</string>
     <string name="inbox">Inbox</string>
     <string name="inbox_empty">No mentions yet.</string>
+    <string name="inbox_load_failed">Could not load the inbox. Please try again.</string>
     <string name="reply_arrow" translatable="false">┌────</string>
     <string name="title_activity_chat">Chat</string>
     <string name="msg_composer_hint">Message %s</string>

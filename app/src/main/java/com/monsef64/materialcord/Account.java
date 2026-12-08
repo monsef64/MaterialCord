@@ -149,9 +149,26 @@ public class Account {
     }
 
     public String getCdnAssetUrl(String url) {
-        // Android 9+ blocks cleartext traffic by default. Always use TLS for
-        // Discord media, even when the API's proxy URL was returned over HTTP.
-        return rewriteCdnUrl(url, "https://media.discordapp.net");
+        if (url == null) return null;
+
+        // Discord's CDN/proxy may return an HTTP URL. This app targets API 28,
+        // where Android blocks cleartext by default, so upgrade known media
+        // hosts to TLS before asking Glide to load them.
+        String[] hosts = {"http://cdn.discordapp.com", "http://media.discordapp.net"};
+        for (int i = 0; i < hosts.length; i++) {
+            if (url.startsWith(hosts[i])) {
+                return "https://" + url.substring(hosts[i].length());
+            }
+        }
+
+        // The legacy image proxy is HTTP-only. Route its normal Discord CDN
+        // paths to the official TLS CDN instead of attempting blocked cleartext
+        // requests or assuming the proxy offers HTTPS.
+        String legacyProxy = "http://cdn.gtrxac.fi";
+        if (url.startsWith(legacyProxy)) {
+            return "https://cdn.discordapp.com" + url.substring(legacyProxy.length());
+        }
+        return url;
     }
 
     private String rewriteCdnUrl(String url, String newBase) {
@@ -393,14 +410,22 @@ public class Account {
             return inbox;
         }
 
-        JSONArray inboxJson =
-            (JSONArray) fetchJSON("/users/@me/mentions?limit=25&roles=true&everyone=true");
+        Object response = fetchJSON("/users/@me/mentions?limit=25&roles=true&everyone=true");
+        if (!(response instanceof JSONArray)) {
+            throw new DiscordException("The inbox response was not a message list");
+        }
+        JSONArray inboxJson = (JSONArray) response;
 
         inbox.setSize(0);
 
         for (int i = 0; i < inboxJson.size(); i++) {
-            JSONObject mentionJson = inboxJson.getObject(i);
-            inbox.addElement(new Message(mentionJson));
+            try {
+                JSONObject mentionJson = inboxJson.getObject(i);
+                inbox.addElement(new Message(mentionJson));
+            }
+            catch (Exception e) {
+                Log.w(TAG, "Skipping malformed inbox message at index " + i, e);
+            }
         }
 
         Log.d(TAG, "Fetched " + inbox.size() + " inbox messages");

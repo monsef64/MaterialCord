@@ -149,31 +149,37 @@ public class MainActivity extends androidx.appcompat.app.AppCompatActivity imple
         inboxList.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             @Override
             public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
+                if (position < 0 || position >= inbox.size()) return;
                 Message message = inbox.elementAt(position);
-                Channel channel = acc.channelCache.getChannelByID(0, message.channelId);
+                if (message == null) return;
 
-                // Channel cannot be found if its server is not cached.
-                // The gateway ready event would populate the cache with all servers,
-                // but the servers would have to be manually loaded if gateway is disabled.
+                Account activeAccount = Accounts.getActive();
+                if (activeAccount == null) return;
+                Channel channel = activeAccount.channelCache.getChannelByID(0, message.channelId);
+
+                // Inbox mentions may belong to servers whose channel list has not
+                // been cached yet (for example when gateway is disabled).
                 if (channel == null) {
                     Toast.makeText(MainActivity.this,
-                        "This server is not cached", Toast.LENGTH_SHORT).show();
-
+                        R.string.inbox_channel_not_cached, Toast.LENGTH_SHORT).show();
                     return;
                 }
 
-                Account acc = Accounts.getActive();
-                if (acc != null) {
-                    acc.unreadManager.markRead(channel.id, message.id);
+                try {
+                    activeAccount.unreadManager.markRead(channel.id, message.id);
                     Settings.save(context);
+                    Intent intent = new Intent(context, ChatActivity.class);
+                    intent.putExtra("guildId", activeAccount.channelCache.getGuildIDByChannel(channel));
+                    intent.putExtra("channelId", channel.id);
+                    intent.putExtra("channelName", channel.getNameForTitle());
+                    intent.putExtra("messageId", message.id);
+                    startActivity(intent);
                 }
-
-                Intent intent = new Intent(context, ChatActivity.class);
-                intent.putExtra("guildId", acc.channelCache.getGuildIDByChannel(channel));
-                intent.putExtra("channelId", channel.id);
-                intent.putExtra("channelName", channel.getNameForTitle());
-                intent.putExtra("messageId", message.id);
-                startActivity(intent);
+                catch (RuntimeException e) {
+                    Log.e(TAG, "Unable to open inbox message " + message.id, e);
+                    Toast.makeText(MainActivity.this,
+                        R.string.inbox_open_failed, Toast.LENGTH_SHORT).show();
+                }
             }
         });
 
@@ -328,9 +334,15 @@ public class MainActivity extends androidx.appcompat.app.AppCompatActivity imple
             try {
                 inboxCallback(context, acc.getInbox(false));
             }
-            catch (DiscordException e) {
+            catch (Exception e) {
                 Log.e(TAG, "Failed to load cached inbox", e);
-                e.show(context);
+                if (e instanceof DiscordException) {
+                    ((DiscordException) e).show(context);
+                }
+                else {
+                    Toast.makeText(context, R.string.inbox_load_failed, Toast.LENGTH_LONG).show();
+                }
+                inboxLoaded = false;
             }
         }
         else {
@@ -405,13 +417,20 @@ public class MainActivity extends androidx.appcompat.app.AppCompatActivity imple
                 }
             });
         }
-        catch (final DiscordException e) {
+        catch (final Exception e) {
             Log.e(TAG, "Failed to fetch inbox", e);
             runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
                     showProgress(false);
-                    e.show(context);
+                    inboxLoaded = false;
+                    if (e instanceof DiscordException) {
+                        ((DiscordException) e).show(context);
+                    }
+                    else {
+                        Toast.makeText(context, R.string.inbox_load_failed,
+                            Toast.LENGTH_LONG).show();
+                    }
                 }
             });
         }
@@ -432,7 +451,7 @@ public class MainActivity extends androidx.appcompat.app.AppCompatActivity imple
         for (int i = 0; i < guilds.size(); i++) {
             Guild g = guilds.elementAt(i);
             guildItems.add(g.name);
-            guildIcons.add(g.getIconUrl(acc.getCdnUrl(), guildIconSize));
+            guildIcons.add(acc.getCdnAssetUrl(g.getIconUrl(acc.getCdnUrl(), guildIconSize)));
             guildUnread.add(acc.unreadManager.hasUnreads(g));
             guildMentions.add(acc.unreadManager.getMentionCount(g));
         }
@@ -461,7 +480,7 @@ public class MainActivity extends androidx.appcompat.app.AppCompatActivity imple
         for (int i = 0; i < dmChannels.size(); i++) {
             DMChannel dm = dmChannels.elementAt(i);
             dmChannelItems.add(dm.getNameForList());
-            dmChannelIcons.add(dm.getIconUrl(acc.getCdnUrl(), dmIconSize));
+            dmChannelIcons.add(acc.getCdnAssetUrl(dm.getIconUrl(acc.getCdnUrl(), dmIconSize)));
             dmChannelUnread.add(acc.unreadManager.hasUnreads(dm));
             dmChannelMentions.add(acc.unreadManager.getMentionCount(dm.id));
         }
@@ -480,7 +499,8 @@ public class MainActivity extends androidx.appcompat.app.AppCompatActivity imple
     public void inboxCallback(Context c, Vector<Message> inbox) {
         if (inbox == null) inbox = new Vector<>();
         Log.d(TAG, "Inbox callback: " + inbox.size() + " messages");
-        this.inbox = inbox;
+        this.inbox = new Vector<Message>(inbox);
+        inbox = this.inbox;
 
         TextView inboxEmptyText = (TextView) findViewById(R.id.inboxEmptyText);
         inboxEmptyText.setVisibility(inbox.isEmpty() ? View.VISIBLE : View.GONE);
@@ -493,8 +513,7 @@ public class MainActivity extends androidx.appcompat.app.AppCompatActivity imple
                 if (message != null) message.showAuthor = true;
             }
             // Inbox messages can span guilds; use a safe guild-independent renderer context.
-            inboxList.setAdapter(new MessageListAdapter(c, inbox, Accounts.getActive(), 0,
-                new Vector(), false));
+            inboxList.setAdapter(new InboxMessageAdapter(c, Accounts.getActive(), inbox));
         }
 
         showProgress(false);
