@@ -51,8 +51,13 @@ jobs:
             echo "No Android release key configured; building unsigned release APKs."
             exit 0
           fi
-          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/materialcord-release.jks"
-          printf 'store.file=%s\nstore.password=%s\nkey.alias=%s\nkey.password=%s\n' "$RUNNER_TEMP/materialcord-release.jks" "$ANDROID_KEYSTORE_PASSWORD" "$ANDROID_KEY_ALIAS" "$ANDROID_KEY_PASSWORD" > keystore.properties
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/materialcord-release.keystore"
+          store_type=JKS
+          if keytool -list -keystore "$RUNNER_TEMP/materialcord-release.keystore" \
+              -storepass "$ANDROID_KEYSTORE_PASSWORD" -storetype PKCS12 >/dev/null 2>&1; then
+            store_type=PKCS12
+          fi
+          printf 'store.file=%s\nstore.type=%s\nstore.password=%s\nkey.alias=%s\nkey.password=%s\n' "$RUNNER_TEMP/materialcord-release.keystore" "$store_type" "$ANDROID_KEYSTORE_PASSWORD" "$ANDROID_KEY_ALIAS" "$ANDROID_KEY_PASSWORD" > keystore.properties
 
       - name: Build split ARM release APKs
         shell: bash

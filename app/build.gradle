@@ -41,6 +41,7 @@ android {
                 Properties props = new Properties()
                 props.load(new FileInputStream(rootProject.file('keystore.properties')))
                 storeFile file(props['store.file'])
+                storeType props.getProperty('store.type', 'JKS')
                 storePassword props['store.password']
                 keyAlias props['key.alias']
                 keyPassword props['key.password']
