@@ -1,4 +1,4 @@
-name: Android ARM APKs
+name: MaterialCord Signed ARM Release APKs
 
 on:
   push:
@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   build-arm-apks:
-    name: Build ARMv7 and ARM64 APKs
+    name: Build signed ARMv7 and ARM64 release APKs
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
@@ -47,9 +47,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [ -z "${ANDROID_KEYSTORE_BASE64:-}" ]; then
-            echo "No Android release key configured; building unsigned release APKs."
-            exit 0
+          if [ -z "${ANDROID_KEYSTORE_BASE64:-}" ] || \
+              [ -z "${ANDROID_KEYSTORE_PASSWORD:-}" ] || \
+              [ -z "${ANDROID_KEY_ALIAS:-}" ] || \
+              [ -z "${ANDROID_KEY_PASSWORD:-}" ]; then
+            echo "::error::Release signing is required. Configure all ANDROID_KEYSTORE_* and ANDROID_KEY_* repository secrets."
+            exit 1
           fi
           echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/materialcord-release.keystore"
           store_type=JKS
@@ -80,25 +83,31 @@ jobs:
             exit "$build_status"
           fi
 
-      - name: Stage ARM release APKs
+      - name: Stage and verify signed ARM release APKs
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p release-apks
+          apksigner="$ANDROID_HOME/build-tools/35.0.0/apksigner"
           for abi in armeabi-v7a arm64-v8a; do
             apk="$(find app/build/outputs/apk/release -maxdepth 1 -type f -name "*${abi}*release*.apk" -print -quit)"
             if [ -z "$apk" ]; then
               echo "Missing release APK for $abi" >&2
               exit 1
             fi
-            cp "$apk" release-apks/
+            if [[ "$apk" == *-unsigned.apk ]]; then
+              echo "Refusing to publish unsigned APK: $apk" >&2
+              exit 1
+            fi
+            "$apksigner" verify --verbose "$apk"
+            cp "$apk" "release-apks/MaterialCord-${abi}-release.apk"
           done
           ls -lh release-apks
 
-      - name: Upload APK artifacts
+      - name: Upload signed release APK artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: materialcord-arm-apks
+          name: materialcord-signed-arm-release-apks
           path: release-apks/*.apk
           if-no-files-found: error
           retention-days: 14
@@ -114,7 +123,7 @@ jobs:
       - name: Download built APKs
         uses: actions/download-artifact@v4
         with:
-          name: materialcord-arm-apks
+          name: materialcord-signed-arm-release-apks
           path: release-apks
 
       - name: Attach APKs to the published release
@@ -123,18 +132,17 @@ jobs:
           RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
         run: gh release upload "$RELEASE_TAG" release-apks/*.apk --clobber --repo "$GITHUB_REPOSITORY"
 
-      - name: Remove superseded unsigned APKs after signed upload
+      - name: Remove old debug and unsigned APK assets
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
         shell: bash
         run: |
-          if ! compgen -G 'release-apks/*-release.apk' > /dev/null; then
-            echo "This build is unsigned; keeping any existing release assets."
-            exit 0
-          fi
-          for old_apk in app-arm64-v8a-release-unsigned.apk app-armeabi-v7a-release-unsigned.apk; do
-            if gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name' | grep -Fxq "$old_apk"; then
-              gh release delete-asset "$RELEASE_TAG" "$old_apk" --yes --repo "$GITHUB_REPOSITORY"
-            fi
-          done
+          gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name' > "$RUNNER_TEMP/release-assets.txt"
+          while IFS= read -r old_apk; do
+            case "$old_apk" in
+              *-debug.apk|*-unsigned.apk)
+                gh release delete-asset "$RELEASE_TAG" "$old_apk" --yes --repo "$GITHUB_REPOSITORY"
+                ;;
+            esac
+          done < "$RUNNER_TEMP/release-assets.txt"
